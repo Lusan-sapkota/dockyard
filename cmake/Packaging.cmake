@@ -1,11 +1,10 @@
-# Builds the .deb, .rpm and .tar.gz with cpack, named the way the updater looks for them.
+# Builds the .deb and .rpm with cpack, named the way the updater looks for them.
 set(CPACK_PACKAGE_NAME dockyard)
 set(CPACK_PACKAGE_VENDOR "Lusan Sapkota")
 set(CPACK_PACKAGE_CONTACT "Lusan Sapkota")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Manage all your Docker containers and compose projects in one window")
 set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/Lusan-sapkota/dockyard")
 set(CPACK_RESOURCE_FILE_LICENSE ${CMAKE_SOURCE_DIR}/LICENSE)
-set(CPACK_PACKAGE_FILE_NAME dockyard-${PROJECT_VERSION}-linux-x86_64)
 set(CPACK_STRIP_FILES ON)
 
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)

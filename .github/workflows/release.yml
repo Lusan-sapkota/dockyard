@@ -61,10 +61,15 @@ jobs:
     needs: [packages, appimage]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Write the source tarball
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          git archive --format=tar.gz --prefix=dockyard-$version/ --add-virtual-file=dockyard-$version/VERSION:$version -o dist/dockyard-$version.tar.gz HEAD
       - name: Write checksums
         working-directory: dist
         run: sha256sum * > SHA256SUMS && cat SHA256SUMS
