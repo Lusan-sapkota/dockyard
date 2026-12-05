@@ -51,11 +51,13 @@ ApplicationWindow {
     }
 
     Component.onCompleted: sidebar.currentIndex = Math.max(0, sections.findIndex(s => s.name === appSettings.startPage))
+    // The tray icon keeps Qt from quitting on its own, so closing quits unless the window goes to the tray.
     onClosing: close => {
-        if (appSettings.trayEnabled && appSettings.closeToTray) {
-            close.accepted = false
+        close.accepted = false
+        if (appSettings.trayEnabled && appSettings.closeToTray)
             window.hide()
-        }
+        else
+            Qt.quit()
     }
 
     Connections {
