@@ -22,6 +22,15 @@ Page {
 
     background: Rectangle { color: Theme.page }
 
+    Toast { id: toast }
+
+    // Results of a check need no action, so they show as a toast instead of staying in the page.
+    readonly property string updateState: updater.state
+    onUpdateStateChanged: {
+        if (updateState === "current" || updateState === "failed")
+            toast.show(updater.message, updateState === "failed")
+    }
+
     ConfirmDialog {
         id: confirmDisable
         title: "Disable Docker?"
@@ -212,11 +221,11 @@ Page {
                     }
                     Label {
                         Layout.fillWidth: true
-                        visible: text !== ""
+                        visible: text !== "" && updater.state !== "current" && updater.state !== "failed"
                         text: updater.state === "available" && updater.message === "" ? "Dockyard " + updater.latest + " is available."
                             : updater.state === "ready" ? "Dockyard " + updater.latest + " is installed. Restart to start using it."
                             : updater.message
-                        color: updater.state === "failed" ? Theme.stopped : Theme.muted
+                        color: Theme.muted
                         font.pixelSize: Theme.captionSize
                         wrapMode: Text.WordWrap
                     }
