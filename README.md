@@ -6,12 +6,12 @@ Status: early development.
 
 ## Build and run
 
-Requires Qt 6.5 or newer, CMake 3.21 or newer, Ninja and a C++20 compiler.
+Requires Qt 6.8 or newer, CMake 3.21 or newer, Ninja and a C++20 compiler. Ubuntu 24.04 ships Qt 6.4, so use a newer release or install Qt from the Qt online installer.
 
-On Debian or Ubuntu:
+On a distribution that ships Qt 6.8 or newer (Debian or Ubuntu names):
 
 ```sh
-sudo apt install cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qml6-module-qtquick-controls qml6-module-qtquick-layouts
+sudo apt install cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qt6-svg-dev qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-dialogs qml6-module-qt-labs-platform
 ```
 
 Commands, run from the repository root:
