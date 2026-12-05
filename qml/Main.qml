@@ -23,7 +23,7 @@ ApplicationWindow {
     title: "Dockyard"
 
     Platform.SystemTrayIcon {
-        visible: true
+        visible: appSettings.trayEnabled
         icon.source: "qrc:/qt/qml/Dockyard/dockyard.svg"
         tooltip: appDescription
     }
@@ -60,7 +60,7 @@ ApplicationWindow {
                 ResourcePage { source: imageModel; noun: "images" }
                 ResourcePage { source: volumeModel; noun: "volumes" }
                 ResourcePage { source: networkModel; noun: "networks" }
-                PagePlaceholder { heading: "Settings"; hint: "Theme, tray and notifications" }
+                SettingsPage {}
             }
         }
     }

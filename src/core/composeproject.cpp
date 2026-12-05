@@ -47,7 +47,7 @@ QStringList scanForComposeProjects(const QString &root, int maxDepth)
 }
 
 QList<ComposeProject> buildProjects(const QStringList &registered, const QStringList &scanned,
-                                    const QList<Container> &containers)
+                                    const QStringList &hidden, const QList<Container> &containers)
 {
     QMap<QString, ComposeProject> byPath;
     for (const QString &path : scanned)
@@ -65,6 +65,8 @@ QList<ComposeProject> buildProjects(const QStringList &registered, const QString
         p.total++;
         p.running += c.state == "running";
     }
+    for (ComposeProject &p : byPath)
+        p.hidden = hidden.contains(p.path);
     QList<ComposeProject> result = byPath.values();
     std::sort(result.begin(), result.end(), [](const auto &a, const auto &b) { return a.name.toLower() < b.name.toLower(); });
     return result;

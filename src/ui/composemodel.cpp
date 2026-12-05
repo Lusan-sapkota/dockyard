@@ -7,6 +7,8 @@ using dockyard::ComposeProject;
 
 static QString stateOf(const ComposeProject &p)
 {
+    if (p.hidden)
+        return "hidden";
     if (p.total == 0)
         return "none";
     return p.running == p.total ? "running" : p.running == 0 ? "stopped" : "partial";
@@ -42,7 +44,7 @@ ComposeModel::ComposeModel(QString registryFile, QObject *parent)
         refresh();
     });
     connect(&m_scan, &QFutureWatcher<QStringList>::finished, this, [this] {
-        m_scanned = m_scan.result();
+        m_scanned = m_scanEnabled ? m_scan.result() : QStringList();
         emit scanningChanged();
         rebuild();
     });
@@ -50,9 +52,20 @@ ComposeModel::ComposeModel(QString registryFile, QObject *parent)
     rescan();
 }
 
+void ComposeModel::setScanEnabled(bool enabled)
+{
+    m_scanEnabled = enabled;
+    if (enabled) {
+        rescan();
+    } else {
+        m_scanned.clear();
+        rebuild();
+    }
+}
+
 void ComposeModel::rescan()
 {
-    if (scanning())
+    if (scanning() || !m_scanEnabled)
         return;
     // Four levels below the home folder covers the usual layout of project folders.
     m_scan.setFuture(QtConcurrent::run(dockyard::scanForComposeProjects, QDir::homePath(), 4));
@@ -75,6 +88,7 @@ QVariant ComposeModel::data(const QModelIndex &index, int role) const
     case StateRole: return stateOf(p);
     case SummaryRole: return summaryOf(p);
     case RegisteredRole: return p.registered;
+    case HiddenRole: return p.hidden;
     }
     return {};
 }
@@ -82,7 +96,7 @@ QVariant ComposeModel::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> ComposeModel::roleNames() const
 {
     return {{NameRole, "name"}, {PathRole, "path"}, {StateRole, "projectState"},
-            {SummaryRole, "summary"}, {RegisteredRole, "registered"}};
+            {SummaryRole, "summary"}, {RegisteredRole, "registered"}, {HiddenRole, "hidden"}};
 }
 
 void ComposeModel::refresh()
@@ -107,6 +121,14 @@ void ComposeModel::remove(int row)
     if (row < 0 || row >= m_projects.size())
         return;
     m_registry.remove(m_projects.at(row).path);
+    rebuild();
+}
+
+void ComposeModel::setHidden(int row, bool hidden)
+{
+    if (row < 0 || row >= m_projects.size())
+        return;
+    m_registry.setHidden(m_projects.at(row).path, hidden);
     rebuild();
 }
 
@@ -140,7 +162,7 @@ void ComposeModel::run(int row, const QStringList &args)
 void ComposeModel::rebuild()
 {
     beginResetModel();
-    m_projects = dockyard::buildProjects(m_registry.paths(), m_scanned, m_containers);
+    m_projects = dockyard::buildProjects(m_registry.paths(), m_scanned, m_registry.hiddenPaths(), m_containers);
     endResetModel();
 }
 

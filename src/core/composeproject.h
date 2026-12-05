@@ -14,12 +14,13 @@ struct ComposeProject {
     int running = 0;
     int total = 0;
     bool registered = false;
+    bool hidden = false;
 };
 
 QString findComposeFile(const QString &dir);
 QString projectName(const QString &path);
 QStringList scanForComposeProjects(const QString &root, int maxDepth);
 QList<ComposeProject> buildProjects(const QStringList &registered, const QStringList &scanned,
-                                    const QList<Container> &containers);
+                                    const QStringList &hidden, const QList<Container> &containers);
 
 }

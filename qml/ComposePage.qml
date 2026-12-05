@@ -9,6 +9,7 @@ Page {
         if (state === "running") return Theme.running
         if (state === "partial") return Theme.warning
         if (state === "stopped") return Theme.stopped
+        if (state === "hidden") return Theme.muted
         return Theme.muted
     }
 
@@ -20,6 +21,44 @@ Page {
         stateRole: "projectState"
         text: bar.text
         states: bar.states
+    }
+
+    Dialog {
+        id: confirm
+
+        property string action
+        property int row
+        property string project
+        property string folder
+
+        function ask(kind, sourceRow, name, path) {
+            action = kind
+            row = sourceRow
+            project = name
+            folder = path
+            open()
+        }
+
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 2 * Theme.spacing, 480)
+        modal: true
+        title: action === "up" ? "Start " + project + "?" : "Stop " + project + "?"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: action === "up" ? composeModel.up(row) : composeModel.down(row)
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: Theme.spacing
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: confirm.action === "up"
+                    ? "This runs docker compose up -d and starts every service of the project on this computer."
+                    : "This runs docker compose down. Containers and networks are removed, volumes and data are kept."
+            }
+            Label { Layout.fillWidth: true; text: confirm.folder; color: Theme.muted; elide: Text.ElideMiddle }
+        }
     }
 
     FolderDialog {
@@ -58,10 +97,11 @@ Page {
             Layout.fillWidth: true
             placeholder: "Search projects by name or folder"
             filters: [
-                { label: "All", states: [] },
+                { label: "All", states: ["running", "partial", "stopped", "none"] },
                 { label: "Running", states: ["running"] },
                 { label: "Partial", states: ["partial"] },
-                { label: "Stopped", states: ["stopped", "none"] }
+                { label: "Stopped", states: ["stopped", "none"] },
+                { label: "Hidden", states: ["hidden"] }
             ]
         }
 
@@ -90,13 +130,28 @@ Page {
                         Label { Layout.fillWidth: true; text: path; color: Theme.muted; font.pixelSize: 12; elide: Text.ElideMiddle }
                     }
                     Label { text: summary; color: Theme.muted }
-                    Button { text: "Up"; highlighted: true; enabled: !composeModel.busy; onClicked: composeModel.up(filtered.sourceRow(index)) }
-                    Button { text: "Down"; enabled: !composeModel.busy; onClicked: composeModel.down(filtered.sourceRow(index)) }
+                    Button {
+                        visible: !hidden
+                        text: "Up"
+                        highlighted: true
+                        enabled: !composeModel.busy
+                        onClicked: confirm.ask("up", filtered.sourceRow(index), name, path)
+                    }
+                    Button {
+                        visible: !hidden
+                        text: "Down"
+                        enabled: !composeModel.busy
+                        onClicked: confirm.ask("down", filtered.sourceRow(index), name, path)
+                    }
                     ToolButton {
-                        visible: registered
+                        visible: registered && !hidden
                         text: "Remove"
                         enabled: !composeModel.busy
                         onClicked: composeModel.remove(filtered.sourceRow(index))
+                    }
+                    ToolButton {
+                        text: hidden ? "Unhide" : "Hide"
+                        onClicked: composeModel.setHidden(filtered.sourceRow(index), !hidden)
                     }
                 }
             }

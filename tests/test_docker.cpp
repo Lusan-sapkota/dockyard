@@ -4,6 +4,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "appsettings.h"
 #include "composeproject.h"
 #include "dockerclient.h"
 #include "filtermodel.h"
@@ -78,12 +79,12 @@ private slots:
         QList<Container> containers = {{"a", "web", "nginx", "running", "Up", "/srv/shop"},
                                        {"b", "db", "pg", "exited", "Exited", "/srv/shop"},
                                        {"c", "solo", "x", "exited", "Exited", ""}};
-        const auto projects = buildProjects({"/srv/blog"}, {"/srv/old"}, containers);
+        const auto projects = buildProjects({"/srv/blog"}, {"/srv/old"}, {"/srv/old"}, containers);
         QCOMPARE(projects.size(), 3);
         QCOMPARE(projects[0].name, QString("blog"));
         QVERIFY(projects[0].registered && projects[0].total == 0);
         QCOMPARE(projects[1].name, QString("old"));
-        QVERIFY(!projects[1].registered);
+        QVERIFY(!projects[1].registered && projects[1].hidden && !projects[0].hidden);
         QCOMPARE(projects[2].name, QString("shop"));
         QCOMPARE(projects[2].running, 1);
         QCOMPARE(projects[2].total, 2);
@@ -99,8 +100,10 @@ private slots:
             QVERIFY(!registry.add("/srv/a"));
             QVERIFY(registry.add("/srv/b"));
             registry.remove("/srv/b");
+            registry.setHidden("/srv/a", true);
         }
         QCOMPARE(ProjectRegistry(file).paths(), QStringList{"/srv/a"});
+        QCOMPARE(ProjectRegistry(file).hiddenPaths(), QStringList{"/srv/a"});
     }
 
     void scansForComposeFilesAndSkipsNoise()
@@ -121,6 +124,23 @@ private slots:
         QCOMPARE(projectName("/home/u/Documents/jellyfin"), QString("jellyfin"));
         QCOMPARE(projectName("/home/u/Documents/synaxis/deploy/dev"), QString("synaxis/deploy/dev"));
         QCOMPARE(projectName("/home/u/Documents/metis/localhost"), QString("metis/localhost"));
+    }
+
+    void settingsPersist()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath("settings.ini");
+        {
+            AppSettings settings(file);
+            QCOMPARE(settings.theme(), QString("system"));
+            QVERIFY(settings.trayEnabled() && settings.scanHome());
+            settings.setTheme("dark");
+            settings.setScanHome(false);
+        }
+        AppSettings reloaded(file);
+        QCOMPARE(reloaded.theme(), QString("dark"));
+        QVERIFY(!reloaded.scanHome());
+        reloaded.setTheme("system");
     }
 
     void findsComposeFile()

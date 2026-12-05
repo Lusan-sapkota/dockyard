@@ -6,6 +6,7 @@
 #include <QQuickStyle>
 
 #include "appinfo.h"
+#include "appsettings.h"
 #include "composemodel.h"
 #include "containermodel.h"
 #include "daemoncontrol.h"
@@ -23,8 +24,13 @@ int main(int argc, char *argv[])
     // Fusion follows the system light or dark palette.
     QQuickStyle::setStyle("Fusion");
 
+    AppSettings settings;
     ContainerModel containers;
     ComposeModel compose;
+    compose.setScanEnabled(settings.scanHome());
+    QObject::connect(&settings, &AppSettings::scanHomeChanged, &compose, [&] {
+        compose.setScanEnabled(settings.scanHome());
+    });
     ResourceModel images(dockyard::Resource::Images);
     ResourceModel volumes(dockyard::Resource::Volumes);
     ResourceModel networks(dockyard::Resource::Networks);
@@ -35,6 +41,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     QQmlContext *context = engine.rootContext();
     context->setContextProperty("appDescription", dockyard::appDescription());
+    context->setContextProperty("appSettings", &settings);
     context->setContextProperty("containerModel", &containers);
     context->setContextProperty("composeModel", &compose);
     context->setContextProperty("imageModel", &images);

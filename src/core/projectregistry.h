@@ -13,7 +13,9 @@ public:
 
     static QString defaultFilePath();
     QStringList paths() const { return m_paths; }
+    QStringList hiddenPaths() const { return m_hidden; }
     bool add(const QString &path);
+    void setHidden(const QString &path, bool hidden);
     void remove(const QString &path);
 
 private:
@@ -22,6 +24,7 @@ private:
 
     QString m_filePath;
     QStringList m_paths;
+    QStringList m_hidden;
 };
 
 }

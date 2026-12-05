@@ -17,7 +17,7 @@ class ComposeModel : public QAbstractListModel
     Q_PROPERTY(QString output READ output NOTIFY outputChanged)
     Q_PROPERTY(QString message READ message NOTIFY messageChanged)
 public:
-    enum Role { NameRole = Qt::UserRole + 1, PathRole, StateRole, SummaryRole, RegisteredRole };
+    enum Role { NameRole = Qt::UserRole + 1, PathRole, StateRole, SummaryRole, RegisteredRole, HiddenRole };
 
     explicit ComposeModel(QString registryFile = dockyard::ProjectRegistry::defaultFilePath(), QObject *parent = nullptr);
 
@@ -31,9 +31,11 @@ public:
     QString message() const { return m_message; }
 
     Q_INVOKABLE void refresh();
+    void setScanEnabled(bool enabled);
     Q_INVOKABLE void rescan();
     Q_INVOKABLE void addFolder(const QUrl &folder);
     Q_INVOKABLE void remove(int row);
+    Q_INVOKABLE void setHidden(int row, bool hidden);
     Q_INVOKABLE void up(int row);
     Q_INVOKABLE void down(int row);
 
@@ -53,6 +55,7 @@ private:
     dockyard::ComposeRunner m_runner;
     QFutureWatcher<QStringList> m_scan;
     QStringList m_scanned;
+    bool m_scanEnabled = true;
     QList<dockyard::Container> m_containers;
     QList<dockyard::ComposeProject> m_projects;
     QString m_output;
