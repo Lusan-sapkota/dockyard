@@ -12,20 +12,14 @@ Page {
 
     background: Rectangle { color: Theme.page }
 
-    Dialog {
+    ConfirmDialog {
         id: confirmDisable
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 2 * Theme.spacing, 480)
-        modal: true
         title: "Disable Docker?"
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        onAccepted: daemonControl.disable()
-
-        contentItem: Label {
-            wrapMode: Text.WordWrap
-            text: "This stops the Docker service and keeps it from starting at boot. Running containers will be stopped. Images, volumes and data are kept."
-        }
+        message: "This stops the Docker service and keeps it from starting at boot. Running containers will be stopped. Images, volumes and data are kept."
+        iconName: "stop"
+        confirmText: "Disable Docker"
+        tone: "danger"
+        onConfirmed: daemonControl.disable()
     }
 
     component Section: Card {
@@ -57,6 +51,7 @@ Page {
     ScrollView {
         anchors.fill: parent
         contentWidth: availableWidth
+        ScrollBar.vertical: AppScrollBar {}
 
         ColumnLayout {
             x: Theme.spacing * 2
@@ -68,8 +63,9 @@ Page {
 
             Section {
                 heading: "Appearance"
-                ComboBox {
+                AppComboBox {
                     Layout.fillWidth: true
+                    Accessible.name: "Appearance: " + displayText
                     model: themes
                     textRole: "label"
                     currentIndex: themes.findIndex(t => t.value === appSettings.theme)
@@ -79,7 +75,7 @@ Page {
 
             Section {
                 heading: "System tray"
-                Switch {
+                AppSwitch {
                     text: "Show the tray icon"
                     checked: appSettings.trayEnabled
                     onToggled: appSettings.trayEnabled = checked
@@ -89,7 +85,7 @@ Page {
             Section {
                 heading: "Compose projects"
                 hint: "Projects from containers always appear. Use Add folder on the Compose page for projects outside your home."
-                Switch {
+                AppSwitch {
                     text: "Scan the home folder for compose files"
                     checked: appSettings.scanHome
                     onToggled: appSettings.scanHome = checked

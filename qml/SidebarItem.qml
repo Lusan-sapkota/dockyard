@@ -10,8 +10,8 @@ ItemDelegate {
     property string iconName
 
     implicitHeight: 40
-    ToolTip.visible: compact && hovered
-    ToolTip.text: text
+
+    AppToolTip { visible: root.compact && root.hovered; text: root.text }
 
     background: Rectangle {
         radius: Theme.radius

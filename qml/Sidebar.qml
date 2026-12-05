@@ -36,8 +36,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.margins: 6
             spacing: 8
-            ToolTip.visible: root.compact && status.hovered
-            ToolTip.text: root.dockerRunning ? "Docker is running" : "Docker is not running"
+
+            AppToolTip { visible: root.compact && status.hovered; text: root.dockerRunning ? "Docker is running" : "Docker is not running" }
 
             Item { Layout.fillWidth: root.compact }
             Rectangle {

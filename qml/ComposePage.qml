@@ -28,42 +28,27 @@ Page {
         states: bar.states
     }
 
-    Dialog {
+    ConfirmDialog {
         id: confirm
 
         property string action
         property int row
-        property string project
-        property string folder
 
         function ask(kind, sourceRow, name, path) {
             action = kind
             row = sourceRow
-            project = name
-            folder = path
+            title = (kind === "up" ? "Start " : "Stop ") + name + "?"
+            detail = path
             open()
         }
 
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 2 * Theme.spacing, 480)
-        modal: true
-        title: action === "up" ? "Start " + project + "?" : "Stop " + project + "?"
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        onAccepted: action === "up" ? composeModel.up(row) : composeModel.down(row)
-
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: Theme.spacing
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: confirm.action === "up"
-                    ? "This runs docker compose up -d and starts every service of the project on this computer."
-                    : "This runs docker compose down. Containers and networks are removed, volumes and data are kept."
-            }
-            Label { Layout.fillWidth: true; text: confirm.folder; color: Theme.muted; elide: Text.ElideMiddle }
-        }
+        message: action === "up"
+            ? "This runs docker compose up -d and starts every service of the project on this computer."
+            : "This runs docker compose down. Containers and networks are removed, volumes and data are kept."
+        iconName: action === "up" ? "play" : "stop"
+        confirmText: action === "up" ? "Start" : "Stop"
+        tone: action === "up" ? "primary" : "danger"
+        onConfirmed: action === "up" ? composeModel.up(row) : composeModel.down(row)
     }
 
     FolderDialog {
@@ -156,8 +141,7 @@ Page {
                         iconName: "trash"
                         enabled: !composeModel.busy
                         Accessible.name: "Remove project"
-                        ToolTip.visible: hovered
-                        ToolTip.text: "Remove from the list"
+                        AppToolTip { visible: parent.hovered; text: "Remove from the list" }
                         onClicked: composeModel.remove(filtered.sourceRow(index))
                     }
                     AppButton {
@@ -165,8 +149,7 @@ Page {
                         iconName: hidden ? "eye" : "eye-off"
                         text: hidden ? "Unhide" : ""
                         Accessible.name: hidden ? "Unhide project" : "Hide project"
-                        ToolTip.visible: hovered
-                        ToolTip.text: hidden ? "Show this project again" : "Hide this project"
+                        AppToolTip { visible: parent.hovered; text: hidden ? "Show this project again" : "Hide this project" }
                         onClicked: composeModel.setHidden(filtered.sourceRow(index), !hidden)
                     }
                 }
@@ -185,11 +168,19 @@ Page {
             ScrollView {
                 anchors.fill: parent
                 anchors.margins: 4
+                ScrollBar.vertical: AppScrollBar {}
 
                 TextArea {
                     readOnly: true
+                    selectByMouse: true
                     text: composeModel.output
+                    color: Theme.text
+                    selectionColor: Qt.alpha(Theme.accent, 0.35)
+                    selectedTextColor: Theme.text
+                    padding: Theme.spacing
                     font.family: "monospace"
+                    font.pixelSize: Theme.captionSize
+                    Accessible.name: "Compose output"
                     wrapMode: Text.WrapAnywhere
                     background: null
                     onTextChanged: cursorPosition = length

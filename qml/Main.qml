@@ -22,6 +22,18 @@ ApplicationWindow {
     minimumHeight: 400
     title: "Dockyard"
     color: Theme.page
+    palette.window: Theme.page
+    palette.windowText: Theme.text
+    palette.base: Theme.card
+    palette.alternateBase: Theme.sidebar
+    palette.text: Theme.text
+    palette.button: Theme.card
+    palette.buttonText: Theme.text
+    palette.highlight: Theme.accent
+    palette.highlightedText: "white"
+    palette.placeholderText: Theme.muted
+    palette.toolTipBase: Theme.card
+    palette.toolTipText: Theme.text
 
     Platform.SystemTrayIcon {
         visible: appSettings.trayEnabled

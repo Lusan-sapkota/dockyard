@@ -15,7 +15,8 @@ static QString shortId(QString id)
 static Row imageRow(const QJsonObject &o)
 {
     const QString tag = o["RepoTags"].toArray().first().toString();
-    return {tag.isEmpty() ? QStringLiteral("<none>") : tag, shortId(o["Id"].toString()),
+    const bool dangling = tag.isEmpty() || tag == "<none>:<none>";
+    return {dangling ? QStringLiteral("Untagged") : tag, shortId(o["Id"].toString()),
             QLocale().formattedDataSize(o["Size"].toInteger())};
 }
 
