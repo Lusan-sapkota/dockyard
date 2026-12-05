@@ -22,12 +22,17 @@ public:
     void composeContainers(const QString &dir);
     // action is start, stop, restart, pause, unpause, kill or remove.
     void act(const QString &containerId, const QString &action);
+    void diskUsage();
+    // kind is images, containers or volumes.
+    void prune(const QString &kind);
 
 signals:
     void containersReady(const QList<dockyard::Container> &containers);
     void rowsReady(dockyard::Resource kind, const QList<dockyard::Row> &rows);
     void inspected(const QString &id, const QByteArray &json);
     void acted(const QString &id, const QString &action);
+    void diskUsageReady(const QByteArray &json);
+    void pruned(const QString &kind, qint64 reclaimed);
     void failed(const QString &message);
 
 private:

@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "details.h"
+#include "prune.h"
 
 namespace dockyard {
 
@@ -53,6 +54,20 @@ void DockerClient::act(const QString &containerId, const QString &action)
         request("DELETE", base + "?force=1", done);
     else
         request("POST", base + "/" + action, done);
+}
+
+void DockerClient::diskUsage()
+{
+    get("/system/df", [this](const HttpResponse &r) { emit diskUsageReady(r.body); });
+}
+
+void DockerClient::prune(const QString &kind)
+{
+    if (!isPrunable(kind))
+        return;
+    request("POST", "/" + kind + "/prune", [this, kind](const HttpResponse &r) {
+        emit pruned(kind, QJsonDocument::fromJson(r.body)["SpaceReclaimed"].toInteger());
+    });
 }
 
 void DockerClient::get(const QString &path, std::function<void(const HttpResponse &)> done)

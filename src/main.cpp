@@ -7,6 +7,7 @@
 
 #include "appinfo.h"
 #include "appsettings.h"
+#include "cleaner.h"
 #include "composemodel.h"
 #include "containermodel.h"
 #include "daemoncontrol.h"
@@ -40,6 +41,7 @@ int main(int argc, char *argv[])
     ResourceModel networks(dockyard::Resource::Networks);
     dockyard::DaemonControl daemon;
     Inspector inspector;
+    Cleaner cleaner;
     TrayIcon tray(app.windowIcon(), dockyard::appDescription());
     tray.setVisible(settings.trayEnabled());
     QObject::connect(&settings, &AppSettings::trayEnabledChanged, &tray, [&] { tray.setVisible(settings.trayEnabled()); });
@@ -62,6 +64,7 @@ int main(int argc, char *argv[])
     context->setContextProperty("networkModel", &networks);
     context->setContextProperty("daemonControl", &daemon);
     context->setContextProperty("inspector", &inspector);
+    context->setContextProperty("cleaner", &cleaner);
     context->setContextProperty("logFeed", inspector.logFeed());
     context->setContextProperty("statsFeed", inspector.statsFeed());
     context->setContextProperty("tray", &tray);

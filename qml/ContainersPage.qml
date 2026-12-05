@@ -33,6 +33,8 @@ Page {
             Layout.fillWidth: true
             title: "Containers"
             subtitle: list.count + (list.count === 1 ? " container" : " containers")
+
+            CleanupButton { kind: "containers"; visible: containerModel.error === "" }
         }
 
         FilterBar {

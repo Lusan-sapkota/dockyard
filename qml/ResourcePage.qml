@@ -28,6 +28,8 @@ Page {
             Layout.fillWidth: true
             title: heading
             subtitle: list.count + " " + (list.count === 1 ? noun.slice(0, -1) : noun)
+
+            CleanupButton { kind: noun; visible: kind !== "networks" && source.error === "" }
         }
 
         FilterBar {

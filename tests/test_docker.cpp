@@ -14,6 +14,7 @@
 #include "filtermodel.h"
 #include <QStandardItemModel>
 #include "projectregistry.h"
+#include "prune.h"
 #include "httpresponse.h"
 #include "resource.h"
 #include "stats.h"
@@ -102,8 +103,14 @@ private slots:
         QVERIFY(acted.wait(3000));
         docker.act("gone", "start");
         QVERIFY(failed.wait(3000));
+        QSignalSpy pruned(&docker, &DockerClient::pruned);
+        docker.prune("volumes");
+        QVERIFY(pruned.wait(3000));
+        docker.prune("networks");
         QCOMPARE(requests[0], QByteArray("POST /containers/abc/stop HTTP/1.1"));
         QCOMPARE(requests[1], QByteArray("DELETE /containers/abc?force=1 HTTP/1.1"));
+        QCOMPARE(requests[3], QByteArray("POST /volumes/prune HTTP/1.1"));
+        QCOMPARE(requests.size(), 4);
         QCOMPARE(failed.first().first().toString(), QString("No such thing"));
     }
 
@@ -158,6 +165,31 @@ private slots:
         QJsonObject first = sample;
         first["precpu_stats"] = QJsonObject();
         QCOMPARE(parseStats(first).cpuPercent, 0.0);
+    }
+
+    void plansPruneFromDiskUsage()
+    {
+        const QByteArray df = R"({
+            "Images": [{"Id": "sha256:aaaaaaaaaaaa1", "RepoTags": [], "Size": 300, "SharedSize": 100, "Containers": 0},
+                       {"Id": "sha256:bbbbbbbbbbbb2", "RepoTags": ["<none>:<none>"], "Size": 50, "SharedSize": -1, "Containers": 1},
+                       {"Id": "sha256:cccccccccccc3", "RepoTags": ["nginx:latest"], "Size": 900, "Containers": 0}],
+            "Containers": [{"Names": ["/old"], "State": "exited", "SizeRw": 40},
+                           {"Names": ["/web"], "State": "running", "SizeRw": 10},
+                           {"Names": ["/new"], "State": "created"}],
+            "Volumes": [{"Name": "named-data", "Labels": {}, "UsageData": {"RefCount": 0, "Size": 1000}},
+                        {"Name": "0123456789abcdef", "Labels": {"com.docker.volume.anonymous": ""}, "UsageData": {"RefCount": 0, "Size": 70}},
+                        {"Name": "fedcba9876543210", "Labels": {"com.docker.volume.anonymous": ""}, "UsageData": {"RefCount": 1, "Size": 5}}]})";
+        const PrunePlan images = planPrune("images", df);
+        QCOMPARE(images.count, 1);
+        QCOMPARE(images.bytes, 200);
+        QCOMPARE(images.names, QStringList{"aaaaaaaaaaaa"});
+        const PrunePlan containers = planPrune("containers", df);
+        QCOMPARE(containers.names, QStringList({"old", "new"}));
+        QCOMPARE(containers.bytes, 40);
+        const PrunePlan volumes = planPrune("volumes", df);
+        QCOMPARE(volumes.names, QStringList{"0123456789ab"});
+        QCOMPARE(volumes.bytes, 70);
+        QVERIFY(!isPrunable("networks"));
     }
 
     void parsesResourceRows()

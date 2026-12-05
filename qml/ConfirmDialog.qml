@@ -10,6 +10,7 @@ Popup {
     property string detail
     property string iconName: "alert"
     property string confirmText: "Confirm"
+    property bool cancelVisible: true
     // primary or danger
     property string tone: "primary"
 
@@ -85,7 +86,7 @@ Popup {
             spacing: 8
 
             Item { Layout.fillWidth: true }
-            AppButton { id: cancelButton; text: "Cancel"; onClicked: root.close() }
+            AppButton { id: cancelButton; visible: root.cancelVisible; text: "Cancel"; onClicked: root.close() }
             AppButton {
                 id: confirmButton
                 text: root.confirmText
