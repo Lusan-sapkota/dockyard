@@ -30,19 +30,6 @@ Dockyard is built for Linux, and I package it for Linux myself, because that is 
 
 If you use another operating system and want Dockyard there, please open an issue or email me at [contact@lusansapkota.com.np](mailto:contact@lusansapkota.com.np). I will be happy to build it for you. I only have Linux, so I will need your help to test the build before it is released.
 
-## Releases and updates
-
-Each release ships a .deb, an .rpm, an AppImage and a .tar.gz. Dockyard checks GitHub for a new release once a day, and Settings has a Check for updates button. An AppImage replaces itself, a .deb or .rpm is installed through the system password prompt, and other builds open the release page.
-
-Updates are only installed when `SHA256SUMS` is signed by the key in `packaging/release-key.pem` and the file matches its checksum. To release:
-
-```sh
-git tag v0.2.0 && git push origin v0.2.0   # CI tests, packages and drafts the release
-packaging/sign-release.sh v0.2.0           # signs the checksums with your key and publishes it
-```
-
-The version shown in the app comes from the newest `v*` git tag.
-
 ## Feedback
 
 Open an issue or send me an email at [contact@lusansapkota.com.np](mailto:contact@lusansapkota.com.np).
