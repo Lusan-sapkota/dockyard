@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Qt.labs.platform as Platform
 
 ApplicationWindow {
     id: window
@@ -59,16 +58,9 @@ ApplicationWindow {
         }
     }
 
-    Platform.SystemTrayIcon {
-        visible: appSettings.trayEnabled
-        icon.source: "qrc:/qt/qml/Dockyard/dockyard.svg"
-        tooltip: appDescription
-        onActivated: reason => { if (reason === Platform.SystemTrayIcon.Trigger) window.showWindow() }
-
-        menu: Platform.Menu {
-            Platform.MenuItem { text: "Show Dockyard"; onTriggered: window.showWindow() }
-            Platform.MenuItem { text: "Quit"; onTriggered: Qt.quit() }
-        }
+    Connections {
+        target: tray
+        function onShowRequested() { window.showWindow() }
     }
 
     RowLayout {

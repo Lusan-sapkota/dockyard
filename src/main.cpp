@@ -14,6 +14,7 @@
 #include "iconprovider.h"
 #include "inspector.h"
 #include "resourcemodel.h"
+#include "trayicon.h"
 
 int main(int argc, char *argv[])
 {
@@ -38,6 +39,9 @@ int main(int argc, char *argv[])
     ResourceModel networks(dockyard::Resource::Networks);
     dockyard::DaemonControl daemon;
     Inspector inspector;
+    TrayIcon tray(app.windowIcon(), dockyard::appDescription());
+    tray.setVisible(settings.trayEnabled());
+    QObject::connect(&settings, &AppSettings::trayEnabledChanged, &tray, [&] { tray.setVisible(settings.trayEnabled()); });
     inspector.setLogTail(settings.logLines());
     QObject::connect(&settings, &AppSettings::logLinesChanged, &inspector, [&] {
         inspector.setLogTail(settings.logLines());
@@ -57,6 +61,7 @@ int main(int argc, char *argv[])
     context->setContextProperty("networkModel", &networks);
     context->setContextProperty("daemonControl", &daemon);
     context->setContextProperty("inspector", &inspector);
+    context->setContextProperty("tray", &tray);
 
     QObject::connect(&daemon, &dockyard::DaemonControl::succeeded, &app, [&] {
         containers.refresh();

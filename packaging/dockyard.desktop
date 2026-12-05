@@ -4,5 +4,5 @@ Name=Dockyard
 Comment=Manage all your Docker containers and compose projects in one window.
 Exec=dockyard
 Icon=dockyard
-Categories=Development;System;
+Categories=Development;
 Terminal=false

@@ -24,3 +24,8 @@ qt_add_qml_module(dockyard
     RESOURCES ${RESOURCE_FILES} ${ICON_FILES}
 )
 target_link_libraries(dockyard PRIVATE dockyard_core dockyard_ui Qt6::Widgets Qt6::Quick Qt6::QuickControls2)
+
+include(GNUInstallDirs)
+install(TARGETS dockyard RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES ${CMAKE_SOURCE_DIR}/packaging/dockyard.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES ${CMAKE_SOURCE_DIR}/resources/dockyard.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
