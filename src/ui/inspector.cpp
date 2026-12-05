@@ -1,9 +1,13 @@
 #include "inspector.h"
 
 #include <QClipboard>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonDocument>
 
+#include "composeproject.h"
 #include "details.h"
 
 Inspector::Inspector(QObject *parent) : QObject(parent)
@@ -11,6 +15,17 @@ Inspector::Inspector(QObject *parent) : QObject(parent)
     connect(&m_client, &dockyard::DockerClient::inspected, this, &Inspector::setDetails);
     connect(&m_client, &dockyard::DockerClient::logsReady, this, &Inspector::setLogs);
     connect(&m_client, &dockyard::DockerClient::failed, this, &Inspector::setError);
+    connect(&m_composeLogs, &dockyard::ComposeRunner::output, this, [this](const QString &text) { m_composeBuffer += text; });
+    connect(&m_saver, &dockyard::ComposeFileSaver::done, this, &Inspector::setSaved);
+    connect(&m_client, &dockyard::DockerClient::acted, this, [this](const QString &id, const QString &action) {
+        m_acting = false;
+        emit acted(action);
+        if (id != m_id)
+            return;
+        action == "remove" ? close() : refresh();
+    });
+    connect(&m_saver, &dockyard::ComposeFileSaver::checked, this, &Inspector::setSaveMessage);
+    connect(&m_composeLogs, &dockyard::ComposeRunner::finished, this, [this] { setLogs(m_composeLogsFor, m_composeBuffer); });
 }
 
 void Inspector::open(const QString &kind, const QString &id, const QString &title)
@@ -22,6 +37,7 @@ void Inspector::open(const QString &kind, const QString &id, const QString &titl
     m_raw.clear();
     m_logs.clear();
     m_logLines.clear();
+    m_saveMessage.clear();
     refresh();
 }
 
@@ -37,9 +53,66 @@ void Inspector::refresh()
         return;
     m_loading = true;
     m_error.clear();
+    if (m_kind == "compose")
+        return refreshCompose();
     m_client.inspect(m_kind, m_id);
     if (m_kind == "container")
         m_client.logs(m_id, m_logTail);
+    emit changed();
+}
+
+void Inspector::refreshCompose()
+{
+    m_client.composeContainers(m_id);
+    QFile file(composeFilePath());
+    m_raw = file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    m_fileTime = QFileInfo(file).lastModified();
+    if (!m_composeLogs.busy()) {
+        m_composeLogsFor = m_id;
+        m_composeBuffer.clear();
+        m_composeLogs.run(m_id, {"logs", "--no-color", "--tail", QString::number(m_logTail)});
+    }
+    emit changed();
+}
+
+QString Inspector::composeFilePath() const
+{
+    const QString name = dockyard::findComposeFile(m_id);
+    return name.isEmpty() ? QString() : QDir(m_id).filePath(name);
+}
+
+void Inspector::saveComposeFile(const QString &text)
+{
+    m_draft = text;
+    m_saveMessage = QStringLiteral("Checking with docker compose...");
+    m_saveFailed = false;
+    m_saver.save(composeFilePath(), text, m_fileTime);
+    emit changed();
+}
+
+void Inspector::checkComposeFile(const QString &text)
+{
+    m_saveMessage = QStringLiteral("Checking with docker compose...");
+    m_saveFailed = false;
+    m_saver.check(composeFilePath(), text);
+    emit changed();
+}
+
+void Inspector::setSaveMessage(bool ok, const QString &message)
+{
+    m_saveMessage = message;
+    m_saveFailed = !ok;
+    emit changed();
+}
+
+void Inspector::setSaved(bool ok, const QString &message)
+{
+    m_saveMessage = message;
+    m_saveFailed = !ok;
+    if (ok) {
+        m_raw = m_draft;
+        m_fileTime = QFileInfo(composeFilePath()).lastModified();
+    }
     emit changed();
 }
 
@@ -53,9 +126,11 @@ void Inspector::setDetails(const QString &id, const QByteArray &json)
     if (id != m_id)
         return;
     m_facts.clear();
-    for (const dockyard::Fact &fact : dockyard::summarize(m_kind, json))
+    const bool compose = m_kind == "compose";
+    for (const dockyard::Fact &fact : compose ? dockyard::composeFacts(m_id, json) : dockyard::summarize(m_kind, json))
         m_facts.append(QVariantMap{{"label", fact.label}, {"value", fact.value}});
-    m_raw = QString::fromUtf8(QJsonDocument::fromJson(json).toJson(QJsonDocument::Indented));
+    if (!compose)
+        m_raw = QString::fromUtf8(QJsonDocument::fromJson(json).toJson(QJsonDocument::Indented));
     m_loading = false;
     emit changed();
 }
@@ -70,8 +145,19 @@ void Inspector::setLogs(const QString &id, const QString &text)
     emit changed();
 }
 
+void Inspector::act(const QString &action)
+{
+    if (m_acting || m_kind != "container")
+        return;
+    m_acting = true;
+    m_error.clear();
+    m_client.act(m_id, action);
+    emit changed();
+}
+
 void Inspector::setError(const QString &message)
 {
+    m_acting = false;
     m_error = message;
     m_loading = false;
     emit changed();

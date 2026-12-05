@@ -8,6 +8,7 @@ Switch {
     horizontalPadding: text === "" ? 0 : 6
     Accessible.name: text
     opacity: enabled ? 1 : 0.45
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
 
     indicator: Rectangle {
         x: root.leftPadding

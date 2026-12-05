@@ -5,6 +5,7 @@
 #include <QtTest>
 
 #include "appsettings.h"
+#include "composefile.h"
 #include "composeproject.h"
 #include "details.h"
 #include "dockerclient.h"
@@ -37,6 +38,13 @@ private slots:
         QCOMPARE(r.body, QByteArray("abcde"));
     }
 
+    void parsesResponseWithoutHeaders()
+    {
+        const auto r = parseHttpResponse("HTTP/1.1 204 No Content\r\n\r\n");
+        QVERIFY(r.valid);
+        QCOMPARE(r.status, 204);
+    }
+
     void listsContainersFromMockDaemon()
     {
         QTemporaryDir dir;
@@ -61,6 +69,39 @@ private slots:
         QCOMPARE(list[0].id, QString("abcdef123456"));
         QCOMPARE(list[0].name, QString("web"));
         QCOMPARE(list[0].state, QString("running"));
+    }
+
+    void sendsContainerActions()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("docker.sock");
+        QLocalServer server;
+        QVERIFY(server.listen(path));
+        QList<QByteArray> requests;
+        connect(&server, &QLocalServer::newConnection, this, [&] {
+            QLocalSocket *client = server.nextPendingConnection();
+            connect(client, &QLocalSocket::readyRead, client, [&, client] {
+                const QByteArray request = client->readAll();
+                requests.append(request.left(request.indexOf("\r\n")));
+                const bool missing = request.contains("/gone/");
+                client->write(missing ? "HTTP/1.1 404 Not Found\r\nContent-Length: 27\r\n\r\n{\"message\":\"No such thing\"}"
+                                      : "HTTP/1.1 204 No Content\r\n\r\n");
+                client->disconnectFromServer();
+            });
+        });
+
+        DockerClient docker(path);
+        QSignalSpy acted(&docker, &DockerClient::acted);
+        QSignalSpy failed(&docker, &DockerClient::failed);
+        docker.act("abc", "stop");
+        QVERIFY(acted.wait(3000));
+        docker.act("abc", "remove");
+        QVERIFY(acted.wait(3000));
+        docker.act("gone", "start");
+        QVERIFY(failed.wait(3000));
+        QCOMPARE(requests[0], QByteArray("POST /containers/abc/stop HTTP/1.1"));
+        QCOMPARE(requests[1], QByteArray("DELETE /containers/abc?force=1 HTTP/1.1"));
+        QCOMPARE(failed.first().first().toString(), QString("No such thing"));
     }
 
     void parsesResourceRows()
@@ -176,6 +217,72 @@ private slots:
         const auto ports = std::find_if(facts.begin(), facts.end(), [](const Fact &f) { return f.label == "Ports"; });
         QCOMPARE(ports->value, QString("443/tcp\n8080 -> 80/tcp"));
         QVERIFY(std::none_of(facts.begin(), facts.end(), [](const Fact &f) { return f.value.isEmpty(); }));
+    }
+
+    void summarizesCompose()
+    {
+        const QByteArray json = R"([{"Names":["/shop-web-1"],"State":"running","Labels":{"com.docker.compose.service":"web"}},
+            {"Names":["/shop-db-1"],"State":"exited","Labels":{"com.docker.compose.service":"db"}}])";
+        const QList<Fact> facts = composeFacts("/nowhere", json);
+        QCOMPARE(facts[1].value, QString("Not found"));
+        QCOMPARE(facts[2].value, QString("1 of 2 containers"));
+        QCOMPARE(facts[3].value, QString("db  exited  (shop-db-1)\nweb  running  (shop-web-1)"));
+    }
+
+    void quickChecksComposeText()
+    {
+        QCOMPARE(quickComposeCheck("services:\n  web:\n    image: nginx\n"), QString());
+        QCOMPARE(quickComposeCheck("include:\n  - a.yml\n"), QString());
+        QVERIFY(quickComposeCheck("  \n").contains("empty"));
+        QVERIFY(quickComposeCheck("services:\n\tweb: {}\n").contains("Line 2"));
+        QVERIFY(quickComposeCheck("web:\n  image: nginx\n").contains("services"));
+        QCOMPARE(quickComposeCheck("services:\n  web:\n    command: echo \"a\tb\"\n"), QString());
+    }
+
+    void refusesUnsafeComposeSaves()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("compose.yml");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("services: {}\n") > 0);
+        file.close();
+        ComposeFileSaver saver;
+        QSignalSpy done(&saver, &ComposeFileSaver::done);
+        saver.save(path, "broken", QFileInfo(path).lastModified().addSecs(-60));
+        saver.save(dir.filePath("missing.yml"), "x", {});
+        QCOMPARE(done.count(), 2);
+        QVERIFY(!done[0][0].toBool() && done[0][1].toString().contains("changed on disk"));
+        QVERIFY(!done[1][0].toBool());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("services: {}\n"));
+    }
+
+    void savesOnlyValidComposeFiles()
+    {
+        if (QStandardPaths::findExecutable("docker").isEmpty())
+            QSKIP("docker is not installed");
+        QTemporaryDir dir;
+        const QString path = dir.filePath("compose.yml");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("services: {}\n") > 0);
+        file.close();
+        ComposeFileSaver saver;
+        QSignalSpy done(&saver, &ComposeFileSaver::done);
+        QSignalSpy checked(&saver, &ComposeFileSaver::checked);
+        saver.check(path, "services: [");
+        QVERIFY(checked.wait(20000));
+        QVERIFY(!checked.last()[0].toBool());
+        QVERIFY(!checked.last()[1].toString().contains(".dockyard-"));
+        saver.save(path, "services: [", QFileInfo(path).lastModified());
+        QVERIFY(done.wait(20000));
+        QVERIFY(!done.last()[0].toBool());
+        const QString valid = "services:\n  web:\n    image: nginx\n";
+        saver.save(path, valid, QFileInfo(path).lastModified());
+        QVERIFY(done.wait(20000));
+        QVERIFY2(done.last()[0].toBool(), qPrintable(done.last()[1].toString()));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(file.readAll()), valid);
+        QCOMPARE(QDir(dir.path()).entryList({".dockyard-*"}, QDir::Hidden | QDir::Files).size(), 0);
     }
 
     void buildsInspectPaths()

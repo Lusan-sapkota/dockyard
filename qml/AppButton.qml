@@ -14,14 +14,16 @@ Button {
     readonly property color foreground: filled ? "white" : variant === "danger" ? Theme.stopped : Theme.text
 
     implicitHeight: 34
-    leftPadding: 12
-    rightPadding: 12
+    implicitWidth: text === "" ? implicitHeight : implicitContentWidth + leftPadding + rightPadding
+    leftPadding: text === "" ? 0 : 12
+    rightPadding: text === "" ? 0 : 12
     opacity: enabled ? 1 : 0.45
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
 
     background: Rectangle {
         radius: Theme.radius
         color: root.filled ? (root.down ? Qt.darker(Theme.accent, 1.25) : root.hovered ? Qt.lighter(Theme.accent, 1.12) : Theme.accent)
-                           : root.down ? Qt.alpha(root.tone, 0.22) : root.hovered ? Qt.alpha(root.tone, 0.12) : "transparent"
+                           : root.down || root.checked ? Qt.alpha(root.tone, 0.22) : root.hovered ? Qt.alpha(root.tone, 0.12) : "transparent"
         border.width: root.filled || root.variant === "ghost" ? 0 : 1
         border.color: root.variant === "danger" ? Qt.alpha(Theme.stopped, 0.5) : Theme.border
 

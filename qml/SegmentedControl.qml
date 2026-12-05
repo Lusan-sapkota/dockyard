@@ -36,6 +36,7 @@ Rectangle {
                 implicitWidth: label.implicitWidth + 24
                 Accessible.name: text
                 onClicked: root.current = index
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
 
                 background: Rectangle {
                     radius: Theme.radius

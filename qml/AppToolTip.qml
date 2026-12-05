@@ -4,6 +4,8 @@ import QtQuick.Controls
 ToolTip {
     id: root
 
+    // Shows while the parent control is hovered, parent can be null while list rows are rebuilt.
+    visible: parent !== null && parent.hovered === true
     delay: 400
     padding: 8
 

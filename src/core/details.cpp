@@ -8,6 +8,8 @@
 #include <QStringList>
 #include <QUrl>
 
+#include "composeproject.h"
+
 namespace dockyard {
 
 static QString when(const QJsonValue &value)
@@ -95,6 +97,27 @@ static QList<Fact> networkFacts(const QJsonObject &o)
             {"Gateway", gateways.join(", ")},
             {"Internal", o["Internal"].toBool() ? "Yes" : "No"},
             {"Containers", members.join("\n")}};
+}
+
+QList<Fact> composeFacts(const QString &dir, const QByteArray &containersJson)
+{
+    QStringList services;
+    int running = 0;
+    const QJsonArray containers = QJsonDocument::fromJson(containersJson).array();
+    for (const QJsonValue &c : containers) {
+        const QString state = c["State"].toString();
+        running += state == "running";
+        const QString name = c["Names"].toArray().first().toString().mid(1);
+        services.append(c["Labels"]["com.docker.compose.service"].toString() + "  " + state + "  (" + name + ")");
+    }
+    services.sort();
+    const QString file = findComposeFile(dir);
+    QList<Fact> facts = {{"Folder", dir},
+                         {"Compose file", file.isEmpty() ? QStringLiteral("Not found") : file},
+                         {"Running", QString("%1 of %2 containers").arg(running).arg(containers.size())},
+                         {"Services", services.join("\n")}};
+    facts.removeIf([](const Fact &f) { return f.value.trimmed().isEmpty(); });
+    return facts;
 }
 
 QString inspectPath(const QString &kind, const QString &id)

@@ -8,6 +8,7 @@ ComboBox {
     leftPadding: 12
     rightPadding: 36
     Accessible.name: displayText
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
 
     background: Rectangle {
         radius: Theme.radius
@@ -44,6 +45,7 @@ ComboBox {
         rightPadding: 10
         highlighted: root.highlightedIndex === index
         Accessible.name: modelData[root.textRole]
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
 
         background: Rectangle {
             radius: Theme.radius - 2

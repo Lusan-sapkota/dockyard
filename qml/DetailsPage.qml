@@ -5,23 +5,49 @@ import QtQuick.Layouts
 Page {
     id: root
 
-    readonly property var tabs: inspector.kind === "container" ? ["Overview", "Logs", "Inspect"] : ["Overview", "Inspect"]
-    readonly property string kindLabel: inspector.kind.charAt(0).toUpperCase() + inspector.kind.slice(1)
+    readonly property var tabs: inspector.kind === "container" ? ["Overview", "Logs", "Inspect"]
+                              : inspector.kind === "compose" ? ["Overview", "Logs", "File"] : ["Overview", "Inspect"]
+    readonly property string kindLabel: inspector.kind === "compose" ? "Compose project"
+                                      : inspector.kind.charAt(0).toUpperCase() + inspector.kind.slice(1)
+    readonly property string currentTab: tabs[tabBar.current]
+
+    // Closes the page, asking first when the compose file has unsaved edits.
+    function requestClose() {
+        if (editor.dirty)
+            discard.open()
+        else
+            inspector.close()
+    }
 
     background: Rectangle { color: Theme.page }
 
-    onVisibleChanged: if (visible) tabBar.current = 0
+    onVisibleChanged: if (visible) {
+        tabBar.current = 0
+        editor.editing = false
+    }
+
+    ConfirmDialog {
+        id: discard
+        title: "Discard your changes?"
+        message: "The compose file has edits that are not saved."
+        confirmText: "Discard"
+        tone: "danger"
+        onConfirmed: {
+            editor.load()
+            inspector.close()
+        }
+    }
 
     Shortcut {
         sequences: ["Escape", StandardKey.Back]
-        enabled: root.visible && !logView.searching && !inspectView.searching
-        onActivated: inspector.close()
+        enabled: root.visible && !logView.searching && !inspectView.searching && !editor.searching && !discard.opened
+        onActivated: root.requestClose()
     }
 
     Shortcut {
         sequences: [StandardKey.Find]
         enabled: root.visible && tabBar.current > 0
-        onActivated: (root.tabs[tabBar.current] === "Logs" ? logView : inspectView).focusSearch()
+        onActivated: ({ Logs: logView, Inspect: inspectView, File: editor })[root.currentTab].focusSearch()
     }
 
     ColumnLayout {
@@ -34,8 +60,8 @@ Page {
             title: inspector.title
             subtitle: inspector.loading ? "Loading..." : kindLabel
 
-            AppButton { text: "Refresh"; iconName: "refresh"; enabled: !inspector.loading; onClicked: inspector.refresh() }
-            AppButton { text: "Back"; iconName: "arrow-left"; onClicked: inspector.close() }
+            AppButton { text: "Refresh"; iconName: "refresh"; enabled: !inspector.loading && !editor.dirty; onClicked: inspector.refresh() }
+            AppButton { text: "Back"; iconName: "arrow-left"; onClicked: root.requestClose() }
         }
 
         SegmentedControl {
@@ -54,52 +80,69 @@ Page {
         StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: ["Overview", "Logs", "Inspect"].indexOf(root.tabs[tabBar.current])
+            currentIndex: ["Overview", "Logs", "Inspect", "File"].indexOf(root.currentTab)
 
             ScrollView {
                 id: overview
                 contentWidth: availableWidth
                 ScrollBar.vertical: AppScrollBar {}
 
-                Card {
+                ColumnLayout {
                     width: overview.availableWidth
-                    interactive: false
+                    spacing: Theme.spacing
 
-                    ColumnLayout {
-                        width: parent.width
-                        spacing: Theme.spacing
+                    ComposeActions { Layout.fillWidth: true; visible: inspector.kind === "compose" }
+                    ContainerActions { Layout.fillWidth: true; visible: inspector.kind === "container" && inspector.facts.length > 0 }
 
-                        Repeater {
-                            model: inspector.facts
-                            delegate: RowLayout {
-                                required property var modelData
-                                Layout.fillWidth: true
-                                spacing: Theme.spacing * 2
+                    Card {
+                        Layout.fillWidth: true
+                        interactive: false
 
-                                Label {
-                                    Layout.preferredWidth: 140
-                                    Layout.alignment: Qt.AlignTop
-                                    text: modelData.label
-                                    color: Theme.muted
-                                }
-                                TextEdit {
+                        ColumnLayout {
+                            width: parent.width
+                            spacing: Theme.spacing
+
+                            Repeater {
+                                model: inspector.facts
+                                delegate: RowLayout {
+                                    required property var modelData
                                     Layout.fillWidth: true
-                                    text: modelData.value
-                                    readOnly: true
-                                    selectByMouse: true
-                                    wrapMode: Text.WrapAnywhere
-                                    color: Theme.text
-                                    selectionColor: Qt.alpha(Theme.accent, 0.35)
-                                    Accessible.name: modelData.label + ": " + modelData.value
+                                    spacing: Theme.spacing * 2
+
+                                    Label {
+                                        Layout.preferredWidth: 140
+                                        Layout.alignment: Qt.AlignTop
+                                        text: modelData.label
+                                        color: Theme.muted
+                                    }
+                                    TextEdit {
+                                        Layout.fillWidth: true
+                                        text: modelData.value
+                                        readOnly: true
+                                        selectByMouse: true
+                                        wrapMode: Text.WrapAnywhere
+                                        color: Theme.text
+                                        selectionColor: Qt.alpha(Theme.accent, 0.35)
+                                        Accessible.name: modelData.label + ": " + modelData.value
+                                    }
                                 }
                             }
                         }
+                    }
+
+                    OutputView {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 200
+                        visible: inspector.kind === "compose" && composeModel.output !== ""
+                        text: composeModel.output
+                        accessibleName: "Compose output"
                     }
                 }
             }
 
             LineView { id: logView; lines: inspector.logLines; levels: true; follow: true; accessibleName: "container logs" }
             LineView { id: inspectView; lines: inspector.rawLines; accessibleName: "inspect data" }
+            ComposeEditor { id: editor }
         }
     }
 }

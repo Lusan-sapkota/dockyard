@@ -10,6 +10,7 @@ MenuBar {
     signal navigate(int index)
     signal addFolder()
     signal refresh()
+    signal back()
 
     Menu {
         title: "&File"
@@ -38,7 +39,7 @@ MenuBar {
         }
         MenuSeparator {}
         MenuItem { text: "&Refresh"; shortcut: StandardKey.Refresh; onTriggered: root.refresh() }
-        MenuItem { text: "&Back"; enabled: inspector.active; onTriggered: inspector.close() }
+        MenuItem { text: "&Back"; enabled: inspector.active; onTriggered: root.back() }
     }
 
     Menu {

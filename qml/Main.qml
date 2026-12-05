@@ -39,6 +39,7 @@ ApplicationWindow {
         window: window
         sections: window.sections
         onNavigate: index => sidebar.currentIndex = index
+        onBack: details.requestClose()
         onAddFolder: { sidebar.currentIndex = 1; composePage.pickFolder() }
         onRefresh: inspector.active ? inspector.refresh()
                                     : [containerModel, composeModel, imageModel, volumeModel, networkModel][pages.currentIndex]?.refresh()
@@ -74,6 +75,9 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
+        // Clicking empty space clears focus, so text fields drop their focus ring.
+        TapHandler { onTapped: window.contentItem.forceActiveFocus() }
+
         Sidebar {
             id: sidebar
             Layout.fillHeight: true
@@ -81,7 +85,7 @@ ApplicationWindow {
             dockerRunning: containerModel.error === ""
             compact: window.width < 720
             currentIndex: pages.currentIndex
-            onCurrentIndexChanged: { pages.currentIndex = currentIndex; inspector.close() }
+            onCurrentIndexChanged: { pages.currentIndex = currentIndex; if (inspector.active) details.requestClose() }
         }
 
         ColumnLayout {
@@ -111,7 +115,7 @@ ApplicationWindow {
                     SettingsPage { sections: window.sections }
                 }
 
-                DetailsPage { anchors.fill: parent; visible: inspector.active }
+                DetailsPage { id: details; anchors.fill: parent; visible: inspector.active }
             }
         }
     }

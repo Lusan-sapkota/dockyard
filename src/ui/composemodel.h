@@ -38,6 +38,9 @@ public:
     Q_INVOKABLE void setHidden(int row, bool hidden);
     Q_INVOKABLE void up(int row);
     Q_INVOKABLE void down(int row);
+    // name is restart, stop or kill.
+    Q_INVOKABLE void action(int row, const QString &name);
+    Q_INVOKABLE QVariantMap projectAt(const QString &path) const;
 
 signals:
     void busyChanged();

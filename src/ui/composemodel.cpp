@@ -143,6 +143,22 @@ void ComposeModel::down(int row)
     run(row, {"down"});
 }
 
+void ComposeModel::action(int row, const QString &name)
+{
+    static const QStringList allowed = {"restart", "stop", "kill"};
+    if (allowed.contains(name))
+        run(row, {name});
+}
+
+QVariantMap ComposeModel::projectAt(const QString &path) const
+{
+    for (int row = 0; row < m_projects.size(); ++row) {
+        if (m_projects.at(row).path == path)
+            return {{"row", row}, {"state", data(index(row), StateRole)}, {"hidden", m_projects.at(row).hidden}};
+    }
+    return {{"row", -1}};
+}
+
 void ComposeModel::run(int row, const QStringList &args)
 {
     if (busy() || row < 0 || row >= m_projects.size())

@@ -35,6 +35,7 @@ TextField {
         width: 26
         height: 26
         Accessible.name: "Clear search"
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
         onClicked: root.clear()
 
         background: Rectangle { radius: 13; color: parent.hovered ? Theme.hover : "transparent" }

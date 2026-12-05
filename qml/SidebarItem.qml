@@ -10,6 +10,7 @@ ItemDelegate {
     property string iconName
 
     implicitHeight: 40
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
 
     AppToolTip { visible: root.compact && root.hovered; text: root.text }
 

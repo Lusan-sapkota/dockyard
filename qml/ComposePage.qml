@@ -30,28 +30,7 @@ Page {
         states: bar.states
     }
 
-    ConfirmDialog {
-        id: confirm
-
-        property string action
-        property int row
-
-        function ask(kind, sourceRow, name, path) {
-            action = kind
-            row = sourceRow
-            title = (kind === "up" ? "Start " : "Stop ") + name + "?"
-            detail = path
-            appSettings.confirmCompose ? open() : confirmed()
-        }
-
-        message: action === "up"
-            ? "This runs docker compose up -d and starts every service of the project on this computer."
-            : "This runs docker compose down. Containers and networks are removed, volumes and data are kept."
-        iconName: action === "up" ? "play" : "stop"
-        confirmText: action === "up" ? "Start" : "Stop"
-        tone: action === "up" ? "primary" : "danger"
-        onConfirmed: action === "up" ? composeModel.up(row) : composeModel.down(row)
-    }
+    ComposeConfirm { id: confirm }
 
     FolderDialog {
         id: picker
@@ -105,6 +84,9 @@ Page {
             delegate: Card {
                 width: ListView.view.width
                 height: 72
+                clickable: true
+                Accessible.name: name
+                onClicked: inspector.open("compose", path, name)
 
                 RowLayout {
                     anchors.fill: parent
@@ -143,7 +125,7 @@ Page {
                         iconName: "trash"
                         enabled: !composeModel.busy
                         Accessible.name: "Remove project"
-                        AppToolTip { visible: parent.hovered; text: "Remove from the list" }
+                        AppToolTip { text: "Remove from the list" }
                         onClicked: composeModel.remove(filtered.sourceRow(index))
                     }
                     AppButton {
@@ -151,7 +133,7 @@ Page {
                         iconName: hidden ? "eye" : "eye-off"
                         text: hidden ? "Unhide" : ""
                         Accessible.name: hidden ? "Unhide project" : "Hide project"
-                        AppToolTip { visible: parent.hovered; text: hidden ? "Show this project again" : "Hide this project" }
+                        AppToolTip { text: hidden ? "Show this project again" : "Hide this project" }
                         onClicked: composeModel.setHidden(filtered.sourceRow(index), !hidden)
                     }
                 }

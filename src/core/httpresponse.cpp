@@ -27,7 +27,7 @@ HttpResponse parseHttpResponse(const QByteArray &raw)
     if (split < 0)
         return {};
     const QByteArray head = raw.left(split);
-    const QList<QByteArray> parts = head.left(head.indexOf("\r\n")).split(' ');
+    const QList<QByteArray> parts = head.split('\n').first().trimmed().split(' ');
     if (parts.size() < 2)
         return {};
     const QByteArray body = raw.mid(split + 4);
