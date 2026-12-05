@@ -1,0 +1,3 @@
+add_library(dockyard_ui STATIC containermodel.cpp)
+target_include_directories(dockyard_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(dockyard_ui PUBLIC dockyard_core Qt6::Core)

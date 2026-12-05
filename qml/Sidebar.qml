@@ -21,7 +21,8 @@ Rectangle {
             model: root.sections
             delegate: SidebarItem {
                 Layout.fillWidth: true
-                text: modelData
+                text: modelData.name
+                iconName: modelData.icon
                 compact: root.compact
                 selected: index === root.currentIndex
                 onClicked: root.currentIndex = index

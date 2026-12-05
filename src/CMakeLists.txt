@@ -1,7 +1,8 @@
 add_subdirectory(core)
+add_subdirectory(ui)
 
 qt_add_executable(dockyard main.cpp)
-set(QML_SOURCES Main Sidebar SidebarItem PagePlaceholder Theme)
+set(QML_SOURCES Main Sidebar SidebarItem PagePlaceholder ContainersPage Theme)
 set(QML_FILES)
 foreach(name IN LISTS QML_SOURCES)
     set(file ${CMAKE_SOURCE_DIR}/qml/${name}.qml)
@@ -9,11 +10,17 @@ foreach(name IN LISTS QML_SOURCES)
     list(APPEND QML_FILES ${file})
 endforeach()
 set_source_files_properties(${CMAKE_SOURCE_DIR}/qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-set_source_files_properties(${CMAKE_SOURCE_DIR}/resources/dockyard.svg PROPERTIES QT_RESOURCE_ALIAS dockyard.svg)
+set(RESOURCE_FILES ${CMAKE_SOURCE_DIR}/resources/dockyard.svg)
+set_source_files_properties(${RESOURCE_FILES} PROPERTIES QT_RESOURCE_ALIAS dockyard.svg)
+file(GLOB ICON_FILES ${CMAKE_SOURCE_DIR}/resources/icons/*.svg)
+foreach(icon IN LISTS ICON_FILES)
+    get_filename_component(icon_name ${icon} NAME)
+    set_source_files_properties(${icon} PROPERTIES QT_RESOURCE_ALIAS icons/${icon_name})
+endforeach()
 qt_add_qml_module(dockyard
     URI Dockyard
     VERSION 1.0
     QML_FILES ${QML_FILES}
-    RESOURCES ${CMAKE_SOURCE_DIR}/resources/dockyard.svg
+    RESOURCES ${RESOURCE_FILES} ${ICON_FILES}
 )
-target_link_libraries(dockyard PRIVATE dockyard_core Qt6::Widgets Qt6::Quick Qt6::QuickControls2)
+target_link_libraries(dockyard PRIVATE dockyard_core dockyard_ui Qt6::Widgets Qt6::Quick Qt6::QuickControls2)

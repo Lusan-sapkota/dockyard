@@ -5,6 +5,7 @@
 #include <QQuickStyle>
 
 #include "appinfo.h"
+#include "containermodel.h"
 
 int main(int argc, char *argv[])
 {
@@ -20,8 +21,11 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("appDescription", dockyard::appDescription());
+    ContainerModel containers;
+    engine.rootContext()->setContextProperty("containerModel", &containers);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Dockyard", "Main");
+    containers.refresh();
     return app.exec();
 }

@@ -7,6 +7,7 @@ ItemDelegate {
 
     property bool selected: false
     property bool compact: false
+    property string iconName
 
     implicitHeight: 40
     ToolTip.visible: compact && hovered
@@ -27,11 +28,13 @@ ItemDelegate {
             radius: 6
             color: root.selected ? Theme.accent : Theme.muted
 
-            Label {
+            Image {
                 anchors.centerIn: parent
-                text: root.text.charAt(0)
-                color: "white"
-                font.bold: true
+                source: "icons/" + root.iconName + ".svg"
+                sourceSize.width: 32
+                sourceSize.height: 32
+                width: 16
+                height: 16
             }
         }
         Label {
