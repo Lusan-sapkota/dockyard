@@ -25,4 +25,12 @@ void ComposeRunner::run(const QString &projectDir, const QStringList &args)
     m_process.start("docker", QStringList{"compose"} + args);
 }
 
+void ComposeRunner::stop()
+{
+    if (!busy())
+        return;
+    m_process.kill();
+    m_process.waitForFinished(1000);
+}
+
 }

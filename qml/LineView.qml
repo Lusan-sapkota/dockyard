@@ -10,10 +10,38 @@ ColumnLayout {
     property bool levels: false
     property bool follow: false
     property string accessibleName
+    // Extra controls shown after the filter field.
+    default property alias tools: toolRow.data
 
     readonly property bool searching: search.activeFocus
     readonly property var pattern: matcher(search.text)
-    readonly property var shown: search.text === "" ? lines : lines.filter(line => pattern.test(line))
+    // Every line, including appended ones, while rows holds only the matching ones.
+    property var all: []
+    property bool stick: true
+
+    function matches(line) { return search.text === "" || pattern.test(line) }
+    function rowsOf(list) { return list.filter(matches).map(line => ({ line: line })) }
+
+    function rebuild() {
+        all = lines.slice()
+        rows.clear()
+        rows.append(rowsOf(all))
+        stick = true
+    }
+
+    // Adds new lines without rebuilding the list, after dropping the oldest ones.
+    function append(newLines, dropped) {
+        const combined = all.concat(newLines)
+        const removed = combined.slice(0, dropped).filter(matches).length
+        all = combined.slice(dropped)
+        rows.append(rowsOf(newLines))
+        if (removed > 0)
+            rows.remove(0, removed)
+    }
+
+    onLinesChanged: rebuild()
+
+    ListModel { id: rows }
 
     function focusSearch() {
         search.forceActiveFocus()
@@ -69,11 +97,17 @@ ColumnLayout {
             placeholderText: "Filter lines, regex works"
             Accessible.name: "Filter " + root.accessibleName
             Keys.onEscapePressed: text !== "" ? clear() : list.forceActiveFocus()
+            onTextChanged: root.rebuild()
         }
         Label {
             visible: search.text !== ""
-            text: root.shown.length + " of " + root.lines.length + " lines"
+            text: list.count + " of " + root.all.length + " lines"
             color: Theme.muted
+        }
+        RowLayout {
+            id: toolRow
+            Layout.fillWidth: false
+            spacing: Theme.spacing
         }
     }
 
@@ -91,29 +125,31 @@ ColumnLayout {
             anchors.margins: 4
             clip: true
             reuseItems: true
-            model: root.shown
+            model: rows
             Accessible.name: root.accessibleName
-            ScrollBar.vertical: AppScrollBar {}
-            onCountChanged: if (root.follow && search.text === "") positionViewAtEnd()
+            ScrollBar.vertical: AppScrollBar { id: scrollBar }
+            // Scrolling up stops the jump to new lines until the view is back at the end.
+            onContentYChanged: if (moving || scrollBar.pressed) root.stick = atYEnd
+            onCountChanged: if (root.follow && root.stick && search.text === "") positionViewAtEnd()
 
             delegate: Rectangle {
-                required property string modelData
+                required property string line
                 required property int index
 
                 width: ListView.view.width
-                height: line.implicitHeight
+                height: lineText.implicitHeight
                 color: index % 2 ? Qt.alpha(Theme.text, 0.035) : "transparent"
-                ListView.onReused: line.deselect()
+                ListView.onReused: lineText.deselect()
 
                 TextEdit {
-                    id: line
+                    id: lineText
                     width: parent.width
-                    text: search.text === "" ? modelData : root.highlighted(modelData)
+                    text: search.text === "" ? line : root.highlighted(line)
                     readOnly: true
                     selectByMouse: true
                     textFormat: search.text === "" ? TextEdit.PlainText : TextEdit.RichText
                     wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                    color: root.lineColor(modelData)
+                    color: root.lineColor(line)
                     selectionColor: Qt.alpha(Theme.accent, 0.35)
                     selectedTextColor: Theme.text
                     font.family: "monospace"
@@ -139,7 +175,7 @@ ColumnLayout {
             anchors.margins: 8
             visible: list.count > 0
             label: search.text === "" ? "Copy all" : "Copy matching lines"
-            onClicked: inspector.copyText(root.shown.join("\n"))
+            onClicked: inspector.copyText(root.all.filter(root.matches).join("\n"))
         }
     }
 }

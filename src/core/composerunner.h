@@ -14,6 +14,7 @@ public:
 
     bool busy() const { return m_process.state() != QProcess::NotRunning; }
     void run(const QString &projectDir, const QStringList &args);
+    void stop();
 
 signals:
     void output(const QString &text);

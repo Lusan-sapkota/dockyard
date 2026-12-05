@@ -19,7 +19,6 @@ public:
     void listContainers();
     void fetch(Resource kind);
     void inspect(const QString &kind, const QString &id);
-    void logs(const QString &containerId, int tail);
     void composeContainers(const QString &dir);
     // action is start, stop, restart, pause, unpause, kill or remove.
     void act(const QString &containerId, const QString &action);
@@ -28,7 +27,6 @@ signals:
     void containersReady(const QList<dockyard::Container> &containers);
     void rowsReady(dockyard::Resource kind, const QList<dockyard::Row> &rows);
     void inspected(const QString &id, const QByteArray &json);
-    void logsReady(const QString &id, const QString &text);
     void acted(const QString &id, const QString &action);
     void failed(const QString &message);
 

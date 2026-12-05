@@ -11,12 +11,6 @@
 
 namespace dockyard {
 
-static QString errorMessage(const HttpResponse &response)
-{
-    const QString message = QJsonDocument::fromJson(response.body)["message"].toString();
-    return message.isEmpty() ? QStringLiteral("Docker returned an unexpected response.") : message;
-}
-
 DockerClient::DockerClient(QString socketPath, QObject *parent)
     : QObject(parent), m_socketPath(std::move(socketPath))
 {
@@ -41,12 +35,6 @@ void DockerClient::fetch(Resource kind)
 void DockerClient::inspect(const QString &kind, const QString &id)
 {
     get(inspectPath(kind, id), [this, id](const HttpResponse &r) { emit inspected(id, r.body); });
-}
-
-void DockerClient::logs(const QString &containerId, int tail)
-{
-    const QString path = inspectPath("container", containerId).replace("/json", "/logs?stdout=1&stderr=1&tail=" + QString::number(tail));
-    get(path, [this, containerId](const HttpResponse &r) { emit logsReady(containerId, demuxLogs(r.body)); });
 }
 
 void DockerClient::composeContainers(const QString &dir)

@@ -43,9 +43,9 @@ int main(int argc, char *argv[])
     TrayIcon tray(app.windowIcon(), dockyard::appDescription());
     tray.setVisible(settings.trayEnabled());
     QObject::connect(&settings, &AppSettings::trayEnabledChanged, &tray, [&] { tray.setVisible(settings.trayEnabled()); });
-    inspector.setLogTail(settings.logLines());
+    inspector.logFeed()->setTail(settings.logLines());
     QObject::connect(&settings, &AppSettings::logLinesChanged, &inspector, [&] {
-        inspector.setLogTail(settings.logLines());
+        inspector.logFeed()->setTail(settings.logLines());
     });
 
     qmlRegisterType<FilterModel>("Dockyard.Ui", 1, 0, "FilterModel");
@@ -62,6 +62,7 @@ int main(int argc, char *argv[])
     context->setContextProperty("networkModel", &networks);
     context->setContextProperty("daemonControl", &daemon);
     context->setContextProperty("inspector", &inspector);
+    context->setContextProperty("logFeed", inspector.logFeed());
     context->setContextProperty("tray", &tray);
 
     const auto refreshAll = [&] {

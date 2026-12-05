@@ -10,6 +10,7 @@
 #include "details.h"
 #include "dockerclient.h"
 #include "eventstream.h"
+#include "logdemuxer.h"
 #include "filtermodel.h"
 #include <QStandardItemModel>
 #include "projectregistry.h"
@@ -229,21 +230,21 @@ private slots:
         reloaded.setTheme("system");
     }
 
-    void demuxesLogFrames()
+    void demuxesLogFramesAcrossReads()
     {
         QByteArray framed;
-        for (const QByteArray &line : {QByteArray("out\n"), QByteArray("err\n")})
-            framed += QByteArray("\x01\0\0\0\0\0\0", 7) + char(line.size()) + line;
-        QCOMPARE(demuxLogs(framed), QString("out\nerr\n"));
-        QCOMPARE(demuxLogs("plain tty output\n"), QString("plain tty output\n"));
-    }
+        for (const QByteArray &part : {QByteArray("out\npar"), QByteArray("tial\r\n"), QByteArray("last")})
+            framed += QByteArray("\x01\0\0\0\0\0\0", 7) + char(part.size()) + part;
+        LogDemuxer demux;
+        QStringList lines;
+        for (int pos = 0; pos < framed.size(); pos += 5)
+            lines += demux.feed(framed.mid(pos, 5));
+        QCOMPARE(lines, QStringList({"out", "partial"}));
+        QCOMPARE(demux.flush(), QStringList{"last"});
 
-    void keepsLogTail()
-    {
-        QCOMPARE(keepTail("short", 10), QString("short"));
-        const QString trimmed = keepTail("one\ntwo\nthree\n", 8);
-        QVERIFY(trimmed.endsWith("\nthree\n"));
-        QVERIFY(!trimmed.contains("two"));
+        LogDemuxer tty;
+        QCOMPARE(tty.feed("plain tty"), QStringList());
+        QCOMPARE(tty.feed(" output\nnext\n"), QStringList({"plain tty output", "next"}));
     }
 
     void summarizesContainer()

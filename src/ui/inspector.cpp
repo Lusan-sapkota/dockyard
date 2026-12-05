@@ -13,9 +13,8 @@
 Inspector::Inspector(QObject *parent) : QObject(parent)
 {
     connect(&m_client, &dockyard::DockerClient::inspected, this, &Inspector::setDetails);
-    connect(&m_client, &dockyard::DockerClient::logsReady, this, &Inspector::setLogs);
     connect(&m_client, &dockyard::DockerClient::failed, this, &Inspector::setError);
-    connect(&m_composeLogs, &dockyard::ComposeRunner::output, this, [this](const QString &text) { m_composeBuffer += text; });
+    connect(&m_logFeed, &LogFeed::failed, this, &Inspector::setError);
     connect(&m_saver, &dockyard::ComposeFileSaver::done, this, &Inspector::setSaved);
     connect(&m_client, &dockyard::DockerClient::acted, this, [this](const QString &id, const QString &action) {
         m_acting = false;
@@ -23,13 +22,12 @@ Inspector::Inspector(QObject *parent) : QObject(parent)
             close();
     });
     connect(&m_saver, &dockyard::ComposeFileSaver::checked, this, &Inspector::setSaveMessage);
-    connect(&m_composeLogs, &dockyard::ComposeRunner::finished, this, [this] { setLogs(m_composeLogsFor, m_composeBuffer); });
     m_reload.setSingleShot(true);
     m_reload.setInterval(300);
     connect(&m_reload, &QTimer::timeout, this, &Inspector::reload);
 }
 
-void Inspector::handleEvent(const QString &type, const QString &action, const QString &id, const QVariantMap &attributes)
+void Inspector::handleEvent(const QString &type, const QString &action, const QString &id, const QVariantMap &attributes, qint64 timeNano)
 {
     if (m_id.isEmpty())
         return;
@@ -38,6 +36,8 @@ void Inspector::handleEvent(const QString &type, const QString &action, const QS
         return close();
     const bool inProject = m_kind == "compose" && type == "container"
         && attributes.value("com.docker.compose.project.working_dir").toString() == m_id;
+    if ((same || inProject) && action == "start")
+        m_logFeed.resume(timeNano);
     if ((same || inProject) && !m_reload.isActive())
         m_reload.start();
 }
@@ -59,15 +59,15 @@ void Inspector::open(const QString &kind, const QString &id, const QString &titl
     m_title = title;
     m_facts.clear();
     m_raw.clear();
-    m_logs.clear();
-    m_logLines.clear();
     m_saveMessage.clear();
+    m_logFeed.clear();
     refresh();
 }
 
 void Inspector::close()
 {
     m_id.clear();
+    m_logFeed.clear();
     emit changed();
 }
 
@@ -81,7 +81,7 @@ void Inspector::refresh()
         return refreshCompose();
     m_client.inspect(m_kind, m_id);
     if (m_kind == "container")
-        m_client.logs(m_id, m_logTail);
+        m_logFeed.load(m_kind, m_id);
     emit changed();
 }
 
@@ -91,11 +91,7 @@ void Inspector::refreshCompose()
     QFile file(composeFilePath());
     m_raw = file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
     m_fileTime = QFileInfo(file).lastModified();
-    if (!m_composeLogs.busy()) {
-        m_composeLogsFor = m_id;
-        m_composeBuffer.clear();
-        m_composeLogs.run(m_id, {"logs", "--no-color", "--tail", QString::number(m_logTail)});
-    }
+    m_logFeed.load(m_kind, m_id);
     emit changed();
 }
 
@@ -156,16 +152,6 @@ void Inspector::setDetails(const QString &id, const QByteArray &json)
     if (!compose)
         m_raw = QString::fromUtf8(QJsonDocument::fromJson(json).toJson(QJsonDocument::Indented));
     m_loading = false;
-    emit changed();
-}
-
-void Inspector::setLogs(const QString &id, const QString &text)
-{
-    if (id != m_id)
-        return;
-    // Very large text makes the TextArea slow, so only the newest part is shown.
-    m_logs = text.isEmpty() ? QStringLiteral("No log output yet.") : dockyard::keepTail(text, 1024 * 1024);
-    m_logLines = m_logs.trimmed().split('\n');
     emit changed();
 }
 

@@ -29,5 +29,6 @@ void LiveUpdates::handle(const QJsonObject &event)
     const QJsonObject actor = event["Actor"].toObject();
     if (QTimer *timer = m_timers.value(type); timer && !timer->isActive())
         timer->start();
-    emit this->event(type, action, actor["ID"].toString(), actor["Attributes"].toObject().toVariantMap());
+    emit this->event(type, action, actor["ID"].toString(), actor["Attributes"].toObject().toVariantMap(),
+                     event["timeNano"].toInteger());
 }

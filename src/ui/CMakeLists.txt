@@ -1,3 +1,3 @@
-add_library(dockyard_ui STATIC appsettings.cpp composemodel.cpp containermodel.cpp filtermodel.cpp iconprovider.cpp inspector.cpp liveupdates.cpp trayicon.cpp resourcemodel.cpp)
+add_library(dockyard_ui STATIC appsettings.cpp composemodel.cpp containermodel.cpp filtermodel.cpp iconprovider.cpp inspector.cpp liveupdates.cpp logfeed.cpp trayicon.cpp resourcemodel.cpp)
 target_include_directories(dockyard_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(dockyard_ui PUBLIC dockyard_core Qt6::Core Qt6::Gui Qt6::Quick Qt6::Svg Qt6::Concurrent Qt6::Widgets)

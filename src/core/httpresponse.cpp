@@ -1,5 +1,7 @@
 #include "httpresponse.h"
 
+#include <QJsonDocument>
+#include <QJsonValue>
 #include <QList>
 
 namespace dockyard {
@@ -33,6 +35,12 @@ HttpResponse parseHttpResponse(const QByteArray &raw)
     const QByteArray body = raw.mid(split + 4);
     const bool chunked = head.toLower().contains("transfer-encoding: chunked");
     return {true, parts[1].toInt(), chunked ? decodeChunked(body) : body};
+}
+
+QString errorMessage(const HttpResponse &response)
+{
+    const QString message = QJsonDocument::fromJson(response.body)["message"].toString();
+    return message.isEmpty() ? QStringLiteral("Docker returned an unexpected response.") : message;
 }
 
 }

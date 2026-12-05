@@ -138,28 +138,4 @@ QList<Fact> summarize(const QString &kind, const QByteArray &json)
     return facts;
 }
 
-QString demuxLogs(const QByteArray &raw)
-{
-    // Containers without a TTY send frames with an 8 byte header: stream, three zero bytes, big endian size.
-    const bool framed = raw.size() >= 8 && quint8(raw[0]) <= 2 && raw[1] == 0 && raw[2] == 0 && raw[3] == 0;
-    if (!framed)
-        return QString::fromUtf8(raw);
-    QByteArray out;
-    qsizetype pos = 0;
-    while (pos + 8 <= raw.size()) {
-        const quint32 size = (quint8(raw[pos + 4]) << 24) | (quint8(raw[pos + 5]) << 16) | (quint8(raw[pos + 6]) << 8) | quint8(raw[pos + 7]);
-        out.append(raw.mid(pos + 8, size));
-        pos += 8 + size;
-    }
-    return QString::fromUtf8(out);
-}
-
-QString keepTail(const QString &text, qsizetype maxChars)
-{
-    if (text.size() <= maxChars)
-        return text;
-    const QString tail = text.right(maxChars);
-    return QStringLiteral("Older lines are hidden. Showing the last part of the log.\n") + tail.mid(tail.indexOf('\n') + 1);
-}
-
 }

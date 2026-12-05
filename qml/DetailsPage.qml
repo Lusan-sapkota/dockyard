@@ -140,7 +140,30 @@ Page {
                 }
             }
 
-            LineView { id: logView; lines: inspector.logLines; levels: true; follow: true; accessibleName: "container logs" }
+            LineView {
+                id: logView
+                lines: logFeed.lines
+                levels: true
+                follow: true
+                accessibleName: "container logs"
+
+                AppComboBox {
+                    readonly property var seconds: [0, 3600, 600]
+                    model: ["All lines", "Last hour", "Last 10 minutes"]
+                    currentIndex: Math.max(0, seconds.indexOf(logFeed.since))
+                    Accessible.name: "Show logs since"
+                    onActivated: index => logFeed.since = seconds[index]
+                }
+                AppSwitch {
+                    text: "Follow"
+                    checked: logFeed.following
+                    onToggled: logFeed.following = checked
+                }
+                Connections {
+                    target: logFeed
+                    function onAppended(lines, dropped) { logView.append(lines, dropped) }
+                }
+            }
             LineView { id: inspectView; lines: inspector.rawLines; accessibleName: "inspect data" }
             ComposeEditor { id: editor }
         }

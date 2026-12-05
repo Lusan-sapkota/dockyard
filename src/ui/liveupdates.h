@@ -20,7 +20,7 @@ public:
 signals:
     // Emitted when the stream connects or drops, since events may have been missed.
     void resync();
-    void event(const QString &type, const QString &action, const QString &id, const QVariantMap &attributes);
+    void event(const QString &type, const QString &action, const QString &id, const QVariantMap &attributes, qint64 timeNano);
 
 private:
     void handle(const QJsonObject &event);
