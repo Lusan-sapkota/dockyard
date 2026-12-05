@@ -1,0 +1,32 @@
+# Build output
+build/
+build-*/
+cmake-build-*/
+CMakeUserPresets.json
+CMakeLists.txt.user*
+compile_commands.json
+
+# Qt generated
+*.qmlc
+*.jsc
+*.autosave
+moc_*
+qrc_*
+ui_*.h
+
+# Packaging output
+*.AppImage
+*.deb
+*.flatpak
+AppDir/
+.flatpak-builder/
+
+# Editors and OS
+.vscode/
+.idea/
+.cache/
+*.swp
+.DS_Store
+
+# Local notes
+local/
