@@ -28,7 +28,8 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+/* The base size grows with the screen, so 2K and 4K monitors get a larger page instead of a narrow column. */
+html { scroll-behavior: smooth; font-size: clamp(15px, 0.4vw + 11px, 24px); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
@@ -62,7 +63,7 @@ pre {
 .skip:focus { left: 1rem; }
 
 .top, main > section, .bottom {
-  width: min(1120px, 100% - 2.5rem);
+  width: min(80rem, 100% - clamp(2rem, 6vw, 5rem));
   margin-inline: auto;
 }
 
@@ -133,6 +134,7 @@ main p { max-width: var(--measure); }
 .gantry::before { left: 0; }
 .gantry::after { right: 0; }
 .gantry img {
+  width: 100%;
   border-radius: 10px;
   box-shadow: 0 24px 60px rgba(15, 30, 51, 0.28);
 }
@@ -147,6 +149,7 @@ main p { max-width: var(--measure); }
 }
 .feature:nth-of-type(even) .copy { order: 2; }
 .feature img, .light img {
+  width: 100%;
   border-radius: 10px;
   border: 1px solid var(--rule);
   box-shadow: 0 12px 32px rgba(15, 30, 51, 0.14);
@@ -156,24 +159,48 @@ main p { max-width: var(--measure); }
 
 .light { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2.5rem; }
 
-.weight dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: 2rem 0; }
+.weight dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 1.5rem; margin: 2rem 0; }
 .weight dl div { border-left: 6px solid var(--amber); padding-left: 1rem; }
 .weight dt { color: var(--steel); }
 .weight dd { margin: 0.25rem 0 0; font-size: 1.35rem; font-weight: 700; font-variation-settings: "wdth" 110; }
 
-.packages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: 2.5rem 0 3.5rem; }
+.packages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1.5rem; margin: 2.5rem 0 3.5rem; }
 .packages article { background: var(--paper); border: 1px solid var(--rule); border-top: 6px solid var(--green); border-radius: 8px; padding: 1.5rem; display: flex; flex-direction: column; }
 .packages article p { color: var(--steel); }
 .packages .button { align-self: flex-start; margin-bottom: 1rem; }
 .packages pre { margin: auto 0 0; font-size: 0.82em; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.install h3#updates { margin-top: 1rem; }
+.install h3#updates { margin-top: 0.35rem; }
 
 .bottom { padding-block: 2.5rem 3.5rem; color: var(--steel); font-size: 0.95rem; border-top: 1px solid var(--rule); }
 
+/* Sections that are mostly text put the heading beside the content, so wide screens have no empty half. */
+@media (min-width: 861px) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
+  }
+  .split > * { grid-column: 2; }
+  .split > h2, .split > .side { grid-column: 1; }
+  .split > .wide { grid-column: 1 / -1; }
+  .split p { max-width: none; }
+  .split > :nth-child(2) { margin-top: 0.35rem; }
+}
+
 @media (max-width: 860px) {
-  .feature { grid-template-columns: 1fr; }
+  .feature { grid-template-columns: 1fr; padding-block: 1.75rem; }
   .feature:nth-of-type(even) .copy { order: 0; }
-  .packages, .weight dl, .light { grid-template-columns: 1fr; }
-  .top { flex-direction: column; align-items: flex-start; }
+  .light { grid-template-columns: 1fr; }
+  main > section { padding-block: 3rem; }
+}
+
+@media (max-width: 560px) {
+  .top { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+  .top nav { gap: 1.1rem; }
+  .lead { font-size: 1.1rem; }
+  .gantry { --beam: 10px; margin-top: 2.5rem; }
+  pre { font-size: 0.78em; padding: 0.85rem 1rem; }
+  .actions .button { flex: 1 1 auto; text-align: center; }
 }

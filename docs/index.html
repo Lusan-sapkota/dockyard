@@ -99,7 +99,7 @@
       </div>
     </section>
 
-    <section class="weight">
+    <section class="weight split">
       <h2>Light on your machine</h2>
       <p>Dockyard is C++ and Qt, not a web page in a browser. Measured on a laptop with Ubuntu 26.04 and KDE Plasma, with the window open:</p>
       <dl>
@@ -110,12 +110,12 @@
       <p>Stats stream only while you look at them, and nothing streams from a hidden window.</p>
     </section>
 
-    <section id="install" class="install">
+    <section id="install" class="install split">
       <h2>Install</h2>
       <p>Dockyard talks to Docker through its socket, so your user needs access to it. If <code>docker ps</code> works without sudo, you are ready. If not, add yourself to the docker group, then log out and back in:</p>
       <pre><code>sudo usermod -aG docker $USER</code></pre>
 
-      <div class="packages">
+      <div class="packages wide">
         <article>
           <h3>Ubuntu and Debian</h3>
           <p>The .deb is built on Ubuntu 26.04 and uses its Qt.</p>
@@ -137,7 +137,7 @@
         </article>
       </div>
 
-      <h3 id="updates">Updates</h3>
+      <h3 id="updates" class="side">Updates</h3>
       <p>Dockyard checks for a new release once a day, and Settings has a Check for updates button. The AppImage replaces itself. The .deb and .rpm are installed through your system's password prompt, so your package manager keeps track of them.</p>
       <p>Every release is signed. Dockyard only installs an update when the signature matches the key built into the app and the download matches its checksum. To check a download yourself:</p>
       <pre><code>base=https://github.com/Lusan-sapkota/dockyard/releases/latest/download
@@ -147,7 +147,7 @@ openssl pkeyutl -verify -pubin -inkey release-key.pem -rawin -in SHA256SUMS -sig
 sha256sum -c SHA256SUMS --ignore-missing</code></pre>
     </section>
 
-    <section id="build" class="build">
+    <section id="build" class="build split">
       <h2>Build from source</h2>
       <p>You need Qt 6.8 or newer, CMake 3.21 or newer, OpenSSL 3, Ninja and a C++20 compiler. Get the source tarball from the <a data-asset="source" href="https://github.com/Lusan-sapkota/dockyard/releases/latest">latest release</a> or clone the repository. On Debian or Ubuntu:</p>
       <pre><code>sudo apt install cmake ninja-build g++ libssl-dev qt6-base-dev qt6-declarative-dev \
@@ -160,7 +160,7 @@ ctest --test-dir build --output-on-failure
 ./build/src/dockyard</code></pre>
     </section>
 
-    <section class="contact">
+    <section class="contact split">
       <h2>Other platforms and feedback</h2>
       <p>Dockyard is made for Linux, because that is what I use and can test. If you want it on another system, or something does not work, <a href="https://github.com/Lusan-sapkota/dockyard/issues">open an issue</a> or email <a href="mailto:contact@lusansapkota.com.np">contact@lusansapkota.com.np</a>. I read every message.</p>
     </section>
