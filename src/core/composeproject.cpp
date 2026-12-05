@@ -68,7 +68,12 @@ QList<ComposeProject> buildProjects(const QStringList &registered, const QString
     for (ComposeProject &p : byPath)
         p.hidden = hidden.contains(p.path);
     QList<ComposeProject> result = byPath.values();
-    std::sort(result.begin(), result.end(), [](const auto &a, const auto &b) { return a.name.toLower() < b.name.toLower(); });
+    // Projects with something running come first, then alphabetical.
+    std::sort(result.begin(), result.end(), [](const auto &a, const auto &b) {
+        if ((a.running > 0) != (b.running > 0))
+            return a.running > 0;
+        return a.name.toLower() < b.name.toLower();
+    });
     return result;
 }
 

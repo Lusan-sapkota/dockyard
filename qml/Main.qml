@@ -21,6 +21,7 @@ ApplicationWindow {
     minimumWidth: 560
     minimumHeight: 400
     title: "Dockyard"
+    color: Theme.page
 
     Platform.SystemTrayIcon {
         visible: appSettings.trayEnabled
@@ -35,6 +36,7 @@ ApplicationWindow {
         Sidebar {
             Layout.fillHeight: true
             sections: window.sections
+            dockerRunning: containerModel.error === ""
             compact: window.width < 720
             currentIndex: pages.currentIndex
             onCurrentIndexChanged: pages.currentIndex = currentIndex
@@ -57,9 +59,9 @@ ApplicationWindow {
 
                 ContainersPage {}
                 ComposePage {}
-                ResourcePage { source: imageModel; noun: "images" }
-                ResourcePage { source: volumeModel; noun: "volumes" }
-                ResourcePage { source: networkModel; noun: "networks" }
+                ResourcePage { source: imageModel; heading: "Images"; noun: "images"; iconName: "images" }
+                ResourcePage { source: volumeModel; heading: "Volumes"; noun: "volumes"; iconName: "volumes" }
+                ResourcePage { source: networkModel; heading: "Networks"; noun: "networks"; iconName: "networks" }
                 SettingsPage {}
             }
         }

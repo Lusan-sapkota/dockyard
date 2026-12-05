@@ -5,12 +5,17 @@ import QtQuick.Layouts
 import Dockyard.Ui
 
 Page {
+    background: Rectangle { color: Theme.page }
+
     function stateColor(state) {
         if (state === "running") return Theme.running
         if (state === "partial") return Theme.warning
         if (state === "stopped") return Theme.stopped
-        if (state === "hidden") return Theme.muted
         return Theme.muted
+    }
+
+    function stateLabel(state) {
+        return { running: "Running", partial: "Partial", stopped: "Stopped", none: "Not started", hidden: "Hidden" }[state]
     }
 
     onVisibleChanged: if (visible) composeModel.refresh()
@@ -67,22 +72,19 @@ Page {
         onAccepted: composeModel.addFolder(selectedFolder)
     }
 
-    header: ToolBar {
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Theme.spacing
-            anchors.rightMargin: Theme.spacing
-            Label { Layout.fillWidth: true; text: "Compose projects"; font.bold: true; font.pixelSize: 16 }
-            Label { visible: composeModel.scanning; text: "Scanning for projects..."; color: Theme.muted }
-            Button { text: "Rescan"; enabled: !composeModel.scanning; onClicked: composeModel.rescan() }
-            Button { text: "Add folder"; onClicked: picker.open() }
-        }
-    }
-
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.spacing
-        spacing: Theme.spacing
+        anchors.margins: Theme.spacing * 2
+        spacing: Theme.spacing + 4
+
+        PageHeader {
+            Layout.fillWidth: true
+            title: "Compose"
+            subtitle: composeModel.scanning ? "Scanning your home folder..." : list.count + (list.count === 1 ? " project" : " projects")
+
+            AppButton { text: "Rescan"; iconName: "refresh"; enabled: !composeModel.scanning; onClicked: composeModel.rescan() }
+            AppButton { text: "Add folder"; iconName: "folder-plus"; variant: "primary"; onClicked: picker.open() }
+        }
 
         Label {
             Layout.fillWidth: true
@@ -110,74 +112,97 @@ Page {
             Layout.fillWidth: true
             Layout.fillHeight: true
             model: filtered
-            spacing: 4
+            spacing: 8
             clip: true
 
-            delegate: ItemDelegate {
+            delegate: Card {
                 width: ListView.view.width
-                contentItem: RowLayout {
+                height: 72
+
+                RowLayout {
+                    anchors.fill: parent
                     spacing: Theme.spacing
-                    Rectangle {
-                        Layout.preferredWidth: 10
-                        Layout.preferredHeight: 10
-                        radius: 5
-                        color: stateColor(projectState)
+
+                    Item {
+                        Layout.preferredWidth: 104
+                        Layout.preferredHeight: 24
+                        Badge { text: stateLabel(projectState); tone: stateColor(projectState) }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 0
+                        spacing: 2
                         Label { Layout.fillWidth: true; text: name; font.bold: true; elide: Text.ElideRight }
-                        Label { Layout.fillWidth: true; text: path; color: Theme.muted; font.pixelSize: 12; elide: Text.ElideMiddle }
+                        Label { Layout.fillWidth: true; text: path; color: Theme.muted; font.pixelSize: Theme.captionSize; elide: Text.ElideMiddle }
                     }
-                    Label { text: summary; color: Theme.muted }
-                    Button {
-                        visible: !hidden
+                    Label { visible: projectState === "running" || projectState === "partial"; text: summary; color: Theme.muted }
+                    AppButton {
+                        visible: !hidden && projectState !== "running"
                         text: "Up"
-                        highlighted: true
+                        iconName: "play"
+                        variant: "primary"
                         enabled: !composeModel.busy
                         onClicked: confirm.ask("up", filtered.sourceRow(index), name, path)
                     }
-                    Button {
-                        visible: !hidden
+                    AppButton {
+                        visible: !hidden && projectState !== "none"
                         text: "Down"
+                        iconName: "stop"
                         enabled: !composeModel.busy
                         onClicked: confirm.ask("down", filtered.sourceRow(index), name, path)
                     }
-                    ToolButton {
+                    AppButton {
                         visible: registered && !hidden
-                        text: "Remove"
+                        variant: "ghost"
+                        iconName: "trash"
                         enabled: !composeModel.busy
+                        Accessible.name: "Remove project"
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Remove from the list"
                         onClicked: composeModel.remove(filtered.sourceRow(index))
                     }
-                    ToolButton {
-                        text: hidden ? "Unhide" : "Hide"
+                    AppButton {
+                        variant: "ghost"
+                        iconName: hidden ? "eye" : "eye-off"
+                        text: hidden ? "Unhide" : ""
+                        Accessible.name: hidden ? "Unhide project" : "Hide project"
+                        ToolTip.visible: hovered
+                        ToolTip.text: hidden ? "Show this project again" : "Hide this project"
                         onClicked: composeModel.setHidden(filtered.sourceRow(index), !hidden)
                     }
                 }
             }
         }
 
-        ScrollView {
+        Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 160
             visible: composeModel.output !== ""
+            radius: Theme.radiusLarge
+            color: Theme.card
+            border.width: 1
+            border.color: Theme.border
 
-            TextArea {
-                readOnly: true
-                text: composeModel.output
-                font.family: "monospace"
-                wrapMode: Text.WrapAnywhere
-                onTextChanged: cursorPosition = length
+            ScrollView {
+                anchors.fill: parent
+                anchors.margins: 4
+
+                TextArea {
+                    readOnly: true
+                    text: composeModel.output
+                    font.family: "monospace"
+                    wrapMode: Text.WrapAnywhere
+                    background: null
+                    onTextChanged: cursorPosition = length
+                }
             }
         }
     }
 
-    ColumnLayout {
+    EmptyState {
         anchors.centerIn: parent
         visible: list.count === 0
-        spacing: Theme.spacing
-
-        Label { Layout.alignment: Qt.AlignHCenter; text: bar.active ? "No matches" : "No compose projects"; font.pixelSize: 24; font.bold: true }
-        Label { Layout.alignment: Qt.AlignHCenter; visible: !bar.active; text: composeModel.scanning ? "Looking through your home folder..." : "Add a folder that has a compose file."; color: Theme.muted }
+        iconName: bar.active ? "search" : "compose"
+        title: bar.active ? "No matches" : composeModel.scanning ? "Looking for projects" : "No compose projects"
+        hint: bar.active ? "Try a different search or filter." : "Projects are found from your containers and your home folder. Use Add folder for anywhere else."
     }
 }

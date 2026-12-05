@@ -4,10 +4,16 @@ import QtQuick.Layouts
 import Dockyard.Ui
 
 Page {
+    background: Rectangle { color: Theme.page }
+
     function stateColor(state) {
         if (state === "running") return Theme.running
         if (state === "paused" || state === "restarting") return Theme.warning
         return Theme.stopped
+    }
+
+    function stateLabel(state) {
+        return state.charAt(0).toUpperCase() + state.slice(1)
     }
 
     onVisibleChanged: if (visible) containerModel.refresh()
@@ -22,13 +28,19 @@ Page {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.spacing
-        spacing: Theme.spacing
+        anchors.margins: Theme.spacing * 2
+        spacing: Theme.spacing + 4
+
+        PageHeader {
+            Layout.fillWidth: true
+            title: "Containers"
+            subtitle: list.count + (list.count === 1 ? " container" : " containers")
+        }
 
         FilterBar {
             id: bar
             Layout.fillWidth: true
-            placeholder: "Search containers by name, image or status"
+            placeholder: "Search by name, image or status"
             filters: [
                 { label: "All", states: [] },
                 { label: "Running", states: ["running"] },
@@ -41,29 +53,33 @@ Page {
             Layout.fillWidth: true
             Layout.fillHeight: true
             model: filtered
-            spacing: 4
+            spacing: 8
             clip: true
 
-            delegate: ItemDelegate {
+            delegate: Card {
                 width: ListView.view.width
-                contentItem: RowLayout {
+                height: 68
+
+                RowLayout {
+                    anchors.fill: parent
                     spacing: Theme.spacing
-                    Rectangle {
-                        Layout.preferredWidth: 10
-                        Layout.preferredHeight: 10
-                        radius: 5
-                        color: stateColor(containerState)
+
+                    Item {
+                        Layout.preferredWidth: 104
+                        Layout.preferredHeight: 24
+                        Badge { text: stateLabel(containerState); tone: stateColor(containerState) }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 0
+                        spacing: 2
                         Label { Layout.fillWidth: true; text: name; font.bold: true; elide: Text.ElideRight }
-                        Label { Layout.fillWidth: true; text: image; color: Theme.muted; font.pixelSize: 12; elide: Text.ElideRight }
+                        Label { Layout.fillWidth: true; text: image; color: Theme.muted; font.pixelSize: Theme.captionSize; elide: Text.ElideRight }
                     }
                     Label {
-                        Layout.preferredWidth: 220
+                        Layout.preferredWidth: 200
                         text: status
                         color: Theme.muted
+                        horizontalAlignment: Text.AlignRight
                         elide: Text.ElideRight
                     }
                 }
@@ -71,27 +87,17 @@ Page {
         }
     }
 
-    ColumnLayout {
+    EmptyState {
         anchors.centerIn: parent
         visible: containerModel.error !== "" || list.count === 0
-        spacing: Theme.spacing
+        iconName: containerModel.error !== "" ? "alert" : bar.active ? "search" : "containers"
+        title: containerModel.error !== "" ? "Docker is not reachable" : bar.active ? "No matches" : "No containers"
+        hint: containerModel.error !== "" ? containerModel.error : bar.active ? "Try a different search or filter." : "Containers you create will show up here."
 
-        Label {
-            Layout.alignment: Qt.AlignHCenter
-            text: containerModel.error !== "" ? "Docker is not reachable" : bar.active ? "No matches" : "No containers"
-            font.pixelSize: 24
-            font.bold: true
-        }
-        Label {
-            Layout.alignment: Qt.AlignHCenter
-            visible: containerModel.error !== ""
-            text: containerModel.error
-            color: Theme.muted
-        }
-        Button {
-            Layout.alignment: Qt.AlignHCenter
+        AppButton {
             visible: containerModel.error !== ""
             text: "Retry"
+            iconName: "refresh"
             onClicked: containerModel.refresh()
         }
     }

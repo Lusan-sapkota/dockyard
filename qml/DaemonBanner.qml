@@ -2,34 +2,55 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-AbstractButton {
+Rectangle {
     id: root
 
-    enabled: !daemonControl.busy
-    implicitHeight: content.implicitHeight + 2 * Theme.spacing
-    onClicked: daemonControl.enable()
+    implicitHeight: row.implicitHeight + 2 * Theme.spacing
+    color: Qt.alpha(Theme.warning, 0.16)
 
-    background: Rectangle {
-        color: Qt.alpha(Theme.warning, root.hovered ? 0.28 : 0.2)
+    Rectangle {
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: 1
+        color: Qt.alpha(Theme.warning, 0.5)
     }
 
-    contentItem: ColumnLayout {
-        id: content
-        spacing: 2
+    TapHandler {
+        enabled: !daemonControl.busy
+        onTapped: daemonControl.enable()
+    }
 
-        Label {
+    RowLayout {
+        id: row
+        anchors.fill: parent
+        anchors.leftMargin: Theme.spacing * 2
+        anchors.rightMargin: Theme.spacing * 2
+        spacing: Theme.spacing
+
+        IconImage { name: "alert"; size: 22; color: Theme.warning }
+        ColumnLayout {
             Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            font.bold: true
-            text: daemonControl.busy ? "Waiting for authorization..." : "Docker is disabled on your system. Click here to enable it."
+            spacing: 2
+            Label { text: "Docker is disabled on your system"; font.bold: true }
+            Label {
+                Layout.fillWidth: true
+                text: "Click here to enable it, then your containers will show up."
+                color: Theme.muted
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: daemonControl.message !== ""
+                text: daemonControl.message
+                color: Theme.stopped
+                wrapMode: Text.WordWrap
+            }
         }
-        Label {
-            Layout.fillWidth: true
-            visible: daemonControl.message !== ""
-            horizontalAlignment: Text.AlignHCenter
-            text: daemonControl.message
-            color: Theme.stopped
-            wrapMode: Text.WordWrap
+        AppButton {
+            variant: "primary"
+            text: daemonControl.busy ? "Waiting for authorization..." : "Enable Docker"
+            enabled: !daemonControl.busy
+            onClicked: daemonControl.enable()
         }
     }
 }

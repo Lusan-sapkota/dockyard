@@ -15,34 +15,27 @@ ItemDelegate {
 
     background: Rectangle {
         radius: Theme.radius
-        color: root.selected ? Qt.alpha(Theme.accent, 0.18) : root.hovered ? Qt.alpha(Theme.accent, 0.08) : "transparent"
+        color: root.selected ? Qt.alpha(Theme.accent, 0.16) : root.hovered ? Theme.hover : "transparent"
+        Behavior on color { ColorAnimation { duration: 120 } }
     }
 
     contentItem: RowLayout {
         spacing: Theme.spacing
 
-        Rectangle {
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 24
-            Layout.leftMargin: compact ? 6 : 0
-            radius: 6
+        Item { Layout.fillWidth: root.compact }
+        IconImage {
+            name: root.iconName
+            size: 20
             color: root.selected ? Theme.accent : Theme.muted
-
-            Image {
-                anchors.centerIn: parent
-                source: "icons/" + root.iconName + ".svg"
-                sourceSize.width: 32
-                sourceSize.height: 32
-                width: 16
-                height: 16
-            }
         }
         Label {
             visible: !root.compact
             Layout.fillWidth: true
             text: root.text
             font.bold: root.selected
+            color: root.selected ? Theme.accent : Theme.text
             elide: Text.ElideRight
         }
+        Item { Layout.fillWidth: root.compact }
     }
 }

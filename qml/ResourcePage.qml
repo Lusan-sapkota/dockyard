@@ -5,7 +5,11 @@ import Dockyard.Ui
 
 Page {
     property QtObject source
+    property string heading
     property string noun: "items"
+    property string iconName
+
+    background: Rectangle { color: Theme.page }
 
     onVisibleChanged: if (visible) source.refresh()
 
@@ -17,8 +21,14 @@ Page {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.spacing
-        spacing: Theme.spacing
+        anchors.margins: Theme.spacing * 2
+        spacing: Theme.spacing + 4
+
+        PageHeader {
+            Layout.fillWidth: true
+            title: heading
+            subtitle: list.count + " " + (list.count === 1 ? noun.slice(0, -1) : noun)
+        }
 
         FilterBar {
             id: bar
@@ -31,23 +41,35 @@ Page {
             Layout.fillWidth: true
             Layout.fillHeight: true
             model: filtered
-            spacing: 4
+            spacing: 8
             clip: true
 
-            delegate: ItemDelegate {
+            delegate: Card {
                 width: ListView.view.width
-                contentItem: RowLayout {
+                height: 64
+
+                RowLayout {
+                    anchors.fill: parent
                     spacing: Theme.spacing
+
+                    Rectangle {
+                        Layout.preferredWidth: 36
+                        Layout.preferredHeight: 36
+                        radius: Theme.radius
+                        color: Qt.alpha(Theme.accent, 0.12)
+                        IconImage { anchors.centerIn: parent; name: iconName; size: 18; color: Theme.accent }
+                    }
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 0
+                        spacing: 2
                         Label { Layout.fillWidth: true; text: title; font.bold: true; elide: Text.ElideRight }
-                        Label { Layout.fillWidth: true; text: subtitle; color: Theme.muted; font.pixelSize: 12; elide: Text.ElideMiddle }
+                        Label { Layout.fillWidth: true; text: subtitle; color: Theme.muted; font.pixelSize: Theme.captionSize; elide: Text.ElideMiddle }
                     }
                     Label {
-                        Layout.preferredWidth: 160
+                        Layout.preferredWidth: 150
                         text: detail
                         color: Theme.muted
+                        horizontalAlignment: Text.AlignRight
                         elide: Text.ElideRight
                     }
                 }
@@ -55,21 +77,17 @@ Page {
         }
     }
 
-    ColumnLayout {
+    EmptyState {
         anchors.centerIn: parent
         visible: source.error !== "" || list.count === 0
-        spacing: Theme.spacing
+        iconName: source.error !== "" ? "alert" : bar.active ? "search" : iconName
+        title: source.error !== "" ? "Docker is not reachable" : bar.active ? "No matches" : "No " + noun
+        hint: source.error !== "" ? source.error : bar.active ? "Try a different search." : ""
 
-        Label {
-            Layout.alignment: Qt.AlignHCenter
-            text: source.error !== "" ? "Docker is not reachable" : bar.active ? "No matches" : "No " + noun
-            font.pixelSize: 24
-            font.bold: true
-        }
-        Button {
-            Layout.alignment: Qt.AlignHCenter
+        AppButton {
             visible: source.error !== ""
             text: "Retry"
+            iconName: "refresh"
             onClicked: source.refresh()
         }
     }

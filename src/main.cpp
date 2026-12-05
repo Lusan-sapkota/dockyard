@@ -11,6 +11,7 @@
 #include "containermodel.h"
 #include "daemoncontrol.h"
 #include "filtermodel.h"
+#include "iconprovider.h"
 #include "resourcemodel.h"
 
 int main(int argc, char *argv[])
@@ -39,6 +40,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<FilterModel>("Dockyard.Ui", 1, 0, "FilterModel");
 
     QQmlApplicationEngine engine;
+    engine.addImageProvider("icons", new IconProvider);
     QQmlContext *context = engine.rootContext();
     context->setContextProperty("appDescription", dockyard::appDescription());
     context->setContextProperty("appSettings", &settings);

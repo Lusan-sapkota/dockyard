@@ -81,13 +81,13 @@ private slots:
                                        {"c", "solo", "x", "exited", "Exited", ""}};
         const auto projects = buildProjects({"/srv/blog"}, {"/srv/old"}, {"/srv/old"}, containers);
         QCOMPARE(projects.size(), 3);
-        QCOMPARE(projects[0].name, QString("blog"));
-        QVERIFY(projects[0].registered && projects[0].total == 0);
-        QCOMPARE(projects[1].name, QString("old"));
-        QVERIFY(!projects[1].registered && projects[1].hidden && !projects[0].hidden);
-        QCOMPARE(projects[2].name, QString("shop"));
-        QCOMPARE(projects[2].running, 1);
-        QCOMPARE(projects[2].total, 2);
+        QCOMPARE(projects[0].name, QString("shop"));
+        QCOMPARE(projects[0].running, 1);
+        QCOMPARE(projects[0].total, 2);
+        QCOMPARE(projects[1].name, QString("blog"));
+        QVERIFY(projects[1].registered && projects[1].total == 0);
+        QCOMPARE(projects[2].name, QString("old"));
+        QVERIFY(!projects[2].registered && projects[2].hidden && !projects[1].hidden);
     }
 
     void registryPersistsAndDedupes()
