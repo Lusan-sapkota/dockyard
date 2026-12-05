@@ -1,6 +1,7 @@
 #include "composemodel.h"
 
 #include <QDir>
+#include <algorithm>
 #include <QtConcurrent>
 
 using dockyard::ComposeProject;
@@ -41,7 +42,6 @@ ComposeModel::ComposeModel(QString registryFile, QObject *parent)
     connect(&m_runner, &dockyard::ComposeRunner::finished, this, [this](bool ok) {
         emit busyChanged();
         setMessage(ok ? QString() : QStringLiteral("The command failed, see the output below."));
-        refresh();
     });
     connect(&m_scan, &QFutureWatcher<QStringList>::finished, this, [this] {
         m_scanned = m_scanEnabled ? m_scan.result() : QStringList();
@@ -177,8 +177,14 @@ void ComposeModel::run(int row, const QStringList &args)
 
 void ComposeModel::rebuild()
 {
+    const auto projects = dockyard::buildProjects(m_registry.paths(), m_scanned, m_registry.hiddenPaths(), m_containers);
+    if (!projects.isEmpty() && std::ranges::equal(m_projects, projects, {}, &ComposeProject::path, &ComposeProject::path)) {
+        m_projects = projects;
+        emit dataChanged(index(0), index(rowCount() - 1));
+        return;
+    }
     beginResetModel();
-    m_projects = dockyard::buildProjects(m_registry.paths(), m_scanned, m_registry.hiddenPaths(), m_containers);
+    m_projects = projects;
     endResetModel();
 }
 

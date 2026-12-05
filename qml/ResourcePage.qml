@@ -13,8 +13,6 @@ Page {
 
     background: Rectangle { color: Theme.page }
 
-    onVisibleChanged: if (visible) source.refresh()
-
     FilterModel {
         id: filtered
         sourceModel: source

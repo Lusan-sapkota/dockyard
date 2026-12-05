@@ -19,13 +19,37 @@ Inspector::Inspector(QObject *parent) : QObject(parent)
     connect(&m_saver, &dockyard::ComposeFileSaver::done, this, &Inspector::setSaved);
     connect(&m_client, &dockyard::DockerClient::acted, this, [this](const QString &id, const QString &action) {
         m_acting = false;
-        emit acted(action);
-        if (id != m_id)
-            return;
-        action == "remove" ? close() : refresh();
+        if (id == m_id && action == "remove")
+            close();
     });
     connect(&m_saver, &dockyard::ComposeFileSaver::checked, this, &Inspector::setSaveMessage);
     connect(&m_composeLogs, &dockyard::ComposeRunner::finished, this, [this] { setLogs(m_composeLogsFor, m_composeBuffer); });
+    m_reload.setSingleShot(true);
+    m_reload.setInterval(300);
+    connect(&m_reload, &QTimer::timeout, this, &Inspector::reload);
+}
+
+void Inspector::handleEvent(const QString &type, const QString &action, const QString &id, const QVariantMap &attributes)
+{
+    if (m_id.isEmpty())
+        return;
+    const bool same = type == m_kind && (id == m_id || (type == "container" && id.startsWith(m_id)));
+    if (same && (action == "destroy" || action == "delete"))
+        return close();
+    const bool inProject = m_kind == "compose" && type == "container"
+        && attributes.value("com.docker.compose.project.working_dir").toString() == m_id;
+    if ((same || inProject) && !m_reload.isActive())
+        m_reload.start();
+}
+
+void Inspector::reload()
+{
+    if (m_id.isEmpty())
+        return;
+    if (m_kind == "compose")
+        m_client.composeContainers(m_id);
+    else
+        m_client.inspect(m_kind, m_id);
 }
 
 void Inspector::open(const QString &kind, const QString &id, const QString &title)

@@ -15,11 +15,6 @@ RowLayout {
 
     spacing: 8
 
-    Connections {
-        target: inspector
-        function onActed() { containerModel.refresh() }
-    }
-
     ConfirmDialog {
         id: confirm
 

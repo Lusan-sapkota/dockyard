@@ -20,8 +20,6 @@ Page {
 
     function pickFolder() { picker.open() }
 
-    onVisibleChanged: if (visible) composeModel.refresh()
-
     FilterModel {
         id: filtered
         sourceModel: composeModel

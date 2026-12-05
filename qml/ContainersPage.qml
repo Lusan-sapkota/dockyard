@@ -16,8 +16,6 @@ Page {
         return state.charAt(0).toUpperCase() + state.slice(1)
     }
 
-    onVisibleChanged: if (visible) containerModel.refresh()
-
     FilterModel {
         id: filtered
         sourceModel: containerModel

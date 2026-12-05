@@ -9,6 +9,7 @@
 #include "composeproject.h"
 #include "details.h"
 #include "dockerclient.h"
+#include "eventstream.h"
 #include "filtermodel.h"
 #include <QStandardItemModel>
 #include "projectregistry.h"
@@ -102,6 +103,43 @@ private slots:
         QCOMPARE(requests[0], QByteArray("POST /containers/abc/stop HTTP/1.1"));
         QCOMPARE(requests[1], QByteArray("DELETE /containers/abc?force=1 HTTP/1.1"));
         QCOMPARE(failed.first().first().toString(), QString("No such thing"));
+    }
+
+    void streamsEventsAndReconnects()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("docker.sock");
+        QLocalServer server;
+        QVERIFY(server.listen(path));
+        QList<QLocalSocket *> clients;
+        connect(&server, &QLocalServer::newConnection, this, [&] {
+            QLocalSocket *client = server.nextPendingConnection();
+            clients.append(client);
+            connect(client, &QLocalSocket::readyRead, client, [client] {
+                client->readAll();
+                client->write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n");
+                client->write("1d\r\n{\"Type\":\"container\",\"Action\":\r\n");
+                client->flush();
+                QTimer::singleShot(50, client, [client] {
+                    client->write("9\r\n\"start\"}\n\r\n");
+                    client->write("21\r\n{\"Type\":\"image\",\"Action\":\"pull\"}\n\r\n");
+                    client->flush();
+                });
+            });
+        });
+
+        EventStream stream(path);
+        QSignalSpy events(&stream, &EventStream::event);
+        QSignalSpy connected(&stream, &EventStream::connected);
+        QSignalSpy dropped(&stream, &EventStream::dropped);
+        stream.start();
+        QTRY_COMPARE_WITH_TIMEOUT(events.size(), 2, 3000);
+        QCOMPARE(events[0].first().toJsonObject()["Action"].toString(), QString("start"));
+        QCOMPARE(events[1].first().toJsonObject()["Type"].toString(), QString("image"));
+
+        clients.first()->disconnectFromServer();
+        QVERIFY(dropped.wait(3000));
+        QTRY_COMPARE_WITH_TIMEOUT(connected.size(), 2, 3000);
     }
 
     void parsesResourceRows()

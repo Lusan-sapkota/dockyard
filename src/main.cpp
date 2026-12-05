@@ -13,6 +13,7 @@
 #include "filtermodel.h"
 #include "iconprovider.h"
 #include "inspector.h"
+#include "liveupdates.h"
 #include "resourcemodel.h"
 #include "trayicon.h"
 
@@ -63,17 +64,26 @@ int main(int argc, char *argv[])
     context->setContextProperty("inspector", &inspector);
     context->setContextProperty("tray", &tray);
 
-    QObject::connect(&daemon, &dockyard::DaemonControl::succeeded, &app, [&] {
+    const auto refreshAll = [&] {
         containers.refresh();
         compose.refresh();
         images.refresh();
         volumes.refresh();
         networks.refresh();
-    });
+    };
+    QObject::connect(&daemon, &dockyard::DaemonControl::succeeded, &app, refreshAll);
+    LiveUpdates live;
+    live.watch("container", [&] { containers.refresh(); compose.refresh(); });
+    live.watch("image", [&] { images.refresh(); });
+    live.watch("volume", [&] { volumes.refresh(); });
+    live.watch("network", [&] { networks.refresh(); });
+    QObject::connect(&live, &LiveUpdates::resync, &app, refreshAll);
+    QObject::connect(&live, &LiveUpdates::event, &inspector, &Inspector::handleEvent);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
 
     engine.loadFromModule("Dockyard", "Main");
-    containers.refresh();
+    refreshAll();
+    live.start();
     return app.exec();
 }

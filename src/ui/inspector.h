@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QTimer>
 #include <QVariantList>
 
 #include "composefile.h"
@@ -51,22 +52,24 @@ public:
     Q_INVOKABLE void checkComposeFile(const QString &text);
     Q_INVOKABLE QString quickCheck(const QString &text) const { return dockyard::quickComposeCheck(text); }
     void setLogTail(int lines) { m_logTail = lines; }
+    void handleEvent(const QString &type, const QString &action, const QString &id, const QVariantMap &attributes);
 
 signals:
     void changed();
-    void acted(const QString &action);
 
 private:
     void setDetails(const QString &id, const QByteArray &json);
     void setLogs(const QString &id, const QString &text);
     void setError(const QString &message);
     void refreshCompose();
+    void reload();
     void setSaved(bool ok, const QString &message);
     void setSaveMessage(bool ok, const QString &message);
     QString composeFilePath() const;
 
     dockyard::DockerClient m_client;
     dockyard::ComposeRunner m_composeLogs;
+    QTimer m_reload;
     QString m_composeLogsFor;
     QString m_composeBuffer;
     dockyard::ComposeFileSaver m_saver;

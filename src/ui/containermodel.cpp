@@ -1,5 +1,7 @@
 #include "containermodel.h"
 
+#include <algorithm>
+
 ContainerModel::ContainerModel(QObject *parent) : QAbstractListModel(parent)
 {
     connect(&m_client, &dockyard::DockerClient::containersReady, this, &ContainerModel::setContainers);
@@ -38,9 +40,15 @@ void ContainerModel::refresh()
 
 void ContainerModel::setContainers(const QList<dockyard::Container> &containers)
 {
-    beginResetModel();
-    m_containers = containers;
-    endResetModel();
+    // A full reset scrolls views to the top, so same rows in the same order only update in place.
+    if (!containers.isEmpty() && std::ranges::equal(m_containers, containers, {}, &dockyard::Container::id, &dockyard::Container::id)) {
+        m_containers = containers;
+        emit dataChanged(index(0), index(rowCount() - 1));
+    } else {
+        beginResetModel();
+        m_containers = containers;
+        endResetModel();
+    }
     setError({});
 }
 

@@ -17,12 +17,8 @@ ColumnLayout {
     Connections {
         target: composeModel
         function onModelReset() { root.revision++ }
-        function onBusyChanged() {
-            if (!composeModel.busy) {
-                composeModel.refresh()
-                inspector.refresh()
-            }
-        }
+        function onDataChanged() { root.revision++ }
+        function onBusyChanged() { if (!composeModel.busy) inspector.refresh() }
     }
 
     ComposeConfirm { id: confirm }

@@ -1,5 +1,7 @@
 #include "resourcemodel.h"
 
+#include <algorithm>
+
 ResourceModel::ResourceModel(dockyard::Resource kind, QObject *parent) : QAbstractListModel(parent), m_kind(kind)
 {
     connect(&m_client, &dockyard::DockerClient::rowsReady, this, &ResourceModel::setRows);
@@ -37,9 +39,14 @@ void ResourceModel::refresh()
 
 void ResourceModel::setRows(dockyard::Resource, const QList<dockyard::Row> &rows)
 {
-    beginResetModel();
-    m_rows = rows;
-    endResetModel();
+    if (!rows.isEmpty() && std::ranges::equal(m_rows, rows, {}, &dockyard::Row::id, &dockyard::Row::id)) {
+        m_rows = rows;
+        emit dataChanged(index(0), index(rowCount() - 1));
+    } else {
+        beginResetModel();
+        m_rows = rows;
+        endResetModel();
+    }
     setError({});
 }
 
