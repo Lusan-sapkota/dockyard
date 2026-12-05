@@ -16,7 +16,7 @@ class LogFeed : public QObject
     Q_PROPERTY(bool following READ following WRITE setFollowing NOTIFY stateChanged)
     Q_PROPERTY(int since READ since WRITE setSince NOTIFY stateChanged)
 public:
-    explicit LogFeed(QString socketPath = dockyard::DockerClient::defaultSocketPath(), QObject *parent = nullptr);
+    explicit LogFeed(QString socketPath = {}, QObject *parent = nullptr);
     ~LogFeed() override { stop(); }
 
     QStringList lines() const { return m_lines; }

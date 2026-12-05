@@ -84,6 +84,11 @@ int main(int argc, char *argv[])
     live.watch("volume", [&] { volumes.refresh(); });
     live.watch("network", [&] { networks.refresh(); });
     QObject::connect(&live, &LiveUpdates::resync, &app, refreshAll);
+    QObject::connect(&settings, &AppSettings::dockerContextChanged, &app, [&] {
+        inspector.close();
+        live.start();
+        refreshAll();
+    });
     QObject::connect(&live, &LiveUpdates::event, &inspector, &Inspector::handleEvent);
     Notifier notifier;
     QObject::connect(&live, &LiveUpdates::event, &notifier, &Notifier::handleEvent);

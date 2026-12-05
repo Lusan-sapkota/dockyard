@@ -22,6 +22,8 @@ EventStream::EventStream(QString socketPath, QObject *parent)
 
 void EventStream::start()
 {
+    m_retry.stop();
+    m_live = false;
     m_payload.clear();
     const QByteArray filters = QUrl::toPercentEncoding(R"({"type":["container","image","volume","network"]})");
     m_http.open("/events?filters=" + QString::fromUtf8(filters));

@@ -16,7 +16,7 @@ class StatsFeed : public QObject
     Q_PROPERTY(QVariantList cpuHistory READ cpuHistory NOTIFY changed)
     Q_PROPERTY(QVariantList memoryHistory READ memoryHistory NOTIFY changed)
 public:
-    explicit StatsFeed(QString socketPath = dockyard::DockerClient::defaultSocketPath(), QObject *parent = nullptr);
+    explicit StatsFeed(QString socketPath = {}, QObject *parent = nullptr);
 
     bool ready() const { return !m_memoryHistory.isEmpty(); }
     double cpu() const { return m_cpuHistory.isEmpty() ? 0 : m_cpuHistory.last().toDouble(); }

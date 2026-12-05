@@ -12,7 +12,7 @@ class EventStream : public QObject
 {
     Q_OBJECT
 public:
-    explicit EventStream(QString socketPath, QObject *parent = nullptr);
+    explicit EventStream(QString socketPath = {}, QObject *parent = nullptr);
 
     void start();
 

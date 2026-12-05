@@ -146,6 +146,7 @@ Page {
                     iconName: "power"
 
                     SettingRow {
+                        visible: appSettings.dockerContext === "default"
                         title: "Service"
                         hint: "Changing it asks for your password through the system prompt."
                         Badge {
@@ -168,8 +169,9 @@ Page {
                         wrapMode: Text.WordWrap
                     }
                     SettingRow {
-                        title: "Socket"
-                        hint: appSettings.socketPath
+                        title: "Context"
+                        hint: "Contexts with a unix socket, from ~/.docker. Socket: " + appSettings.socketPath
+                        Choice { model: appSettings.contextChoices; setting: "dockerContext"; Accessible.name: "Docker context" }
                     }
                 }
 

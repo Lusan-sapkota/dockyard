@@ -5,6 +5,7 @@
 #include <QStyleHints>
 
 #include "dockerclient.h"
+#include "dockercontext.h"
 
 AppSettings::AppSettings(QString filePath, QObject *parent)
     : QObject(parent), m_store(filePath, QSettings::IniFormat)
@@ -17,6 +18,9 @@ AppSettings::AppSettings(QString filePath, QObject *parent)
     m_scanHome = m_store.value("scanHome", true).toBool();
     m_confirmCompose = m_store.value("confirmCompose", true).toBool();
     m_logLines = m_store.value("logLines", 1000).toInt();
+    // Until the user picks one, Dockyard uses the same context as the docker command.
+    m_dockerContext = m_store.value("dockerContext", dockyard::currentContext()).toString();
+    dockyard::useContext(m_dockerContext);
     applyTheme();
 }
 
@@ -28,6 +32,22 @@ QString AppSettings::defaultFilePath()
 QString AppSettings::socketPath() const
 {
     return dockyard::DockerClient::defaultSocketPath();
+}
+
+QVariantList AppSettings::contextChoices() const
+{
+    QVariantList choices;
+    for (const dockyard::DockerContext &context : dockyard::listContexts())
+        choices.append(QVariantMap{{"label", context.name}, {"value", context.name}});
+    return choices;
+}
+
+void AppSettings::setDockerContext(const QString &name)
+{
+    if (name == m_dockerContext)
+        return;
+    dockyard::useContext(name);
+    store("dockerContext", m_dockerContext, name, &AppSettings::dockerContextChanged);
 }
 
 void AppSettings::setTheme(const QString &theme)

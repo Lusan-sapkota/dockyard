@@ -13,7 +13,8 @@ class HttpStream : public QObject
 {
     Q_OBJECT
 public:
-    explicit HttpStream(QString socketPath, QObject *parent = nullptr);
+    // An empty socketPath follows DOCKER_HOST each time the stream opens.
+    explicit HttpStream(QString socketPath = {}, QObject *parent = nullptr);
     ~HttpStream() override;
 
     void open(const QString &path);
@@ -32,6 +33,7 @@ private:
     bool readHeader();
     void readChunks();
     void ended();
+    QString socketPath() const;
 
     QString m_socketPath;
     QString m_path;

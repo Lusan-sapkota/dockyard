@@ -12,7 +12,7 @@ class LiveUpdates : public QObject
 {
     Q_OBJECT
 public:
-    explicit LiveUpdates(QString socketPath = dockyard::DockerClient::defaultSocketPath(), QObject *parent = nullptr);
+    explicit LiveUpdates(QString socketPath = {}, QObject *parent = nullptr);
 
     void watch(const QString &type, std::function<void()> refresh);
     void start() { m_stream.start(); }

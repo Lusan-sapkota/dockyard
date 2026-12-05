@@ -2,6 +2,7 @@
 
 #include <QJsonDocument>
 
+#include "dockerclient.h"
 #include "httpresponse.h"
 
 namespace dockyard {
@@ -36,6 +37,11 @@ HttpStream::~HttpStream()
     disconnect(&m_socket, nullptr, this, nullptr);
 }
 
+QString HttpStream::socketPath() const
+{
+    return m_socketPath.isEmpty() ? DockerClient::defaultSocketPath() : m_socketPath;
+}
+
 void HttpStream::open(const QString &path)
 {
     close();
@@ -43,7 +49,7 @@ void HttpStream::open(const QString &path)
     m_buffer.clear();
     m_status = 0;
     m_active = true;
-    m_socket.connectToServer(m_socketPath);
+    m_socket.connectToServer(socketPath());
 }
 
 void HttpStream::close()
@@ -106,7 +112,7 @@ void HttpStream::ended()
         readData();
     m_active = false;
     if (m_status == 0)
-        emit failed(QStringLiteral("Cannot reach the Docker daemon at %1.").arg(m_socketPath));
+        emit failed(QStringLiteral("Cannot reach the Docker daemon at %1.").arg(socketPath()));
     else if (m_status != 200)
         emit failed(errorMessage(parseHttpResponse(m_buffer)));
     emit closed();

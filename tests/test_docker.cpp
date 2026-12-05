@@ -9,6 +9,7 @@
 #include "composeproject.h"
 #include "details.h"
 #include "dockerclient.h"
+#include "dockercontext.h"
 #include "eventstream.h"
 #include "logdemuxer.h"
 #include "filtermodel.h"
@@ -229,6 +230,46 @@ private slots:
         notifier.composeFinished("shop", "up", true);
         QCOMPARE(spy[1][0].toString(), QString("docker compose up finished"));
         QVERIFY(!spy[1][2].toBool());
+    }
+
+    void switchesDockerContexts()
+    {
+        QTemporaryDir config;
+        const QString sock = config.filePath("rootless.sock");
+        const auto writeFile = [&](const QString &path, const QByteArray &text) {
+            QDir().mkpath(QFileInfo(path).path());
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(text);
+        };
+        writeFile(config.filePath("contexts/meta/a/meta.json"), "{\"Name\":\"rootless\",\"Endpoints\":{\"docker\":{\"Host\":\"unix://" + sock.toUtf8() + "\"}}}");
+        writeFile(config.filePath("contexts/meta/b/meta.json"), "{\"Name\":\"remote\",\"Endpoints\":{\"docker\":{\"Host\":\"tcp://10.0.0.2:2376\"}}}");
+        writeFile(config.filePath("config.json"), R"({"currentContext":"rootless"})");
+
+        const QList<DockerContext> contexts = listContexts(config.path());
+        QCOMPARE(contexts.size(), 2);
+        QCOMPARE(contexts[0].name, QString("default"));
+        QCOMPARE(contexts[1].socketPath, sock);
+        QCOMPARE(currentContext(config.path()), QString("rootless"));
+
+        QLocalServer server;
+        QVERIFY(server.listen(sock));
+        connect(&server, &QLocalServer::newConnection, &server, [&server] {
+            QLocalSocket *client = server.nextPendingConnection();
+            connect(client, &QLocalSocket::readyRead, client, [client] {
+                client->write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n[]");
+                client->disconnectFromServer();
+            });
+        });
+        const QByteArray saved = qgetenv("DOCKER_HOST");
+        DockerClient docker;
+        useContext("rootless", config.path());
+        QSignalSpy ready(&docker, &DockerClient::containersReady);
+        docker.listContainers();
+        QVERIFY(ready.wait(3000));
+        useContext("default", config.path());
+        QCOMPARE(DockerClient::defaultSocketPath(), contexts[0].socketPath);
+        saved.isNull() ? qunsetenv("DOCKER_HOST") : qputenv("DOCKER_HOST", saved);
     }
 
     void parsesResourceRows()

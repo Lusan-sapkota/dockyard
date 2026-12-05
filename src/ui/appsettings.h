@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QSettings>
+#include <QVariantList>
 
 class AppSettings : public QObject
 {
@@ -14,7 +15,9 @@ class AppSettings : public QObject
     Q_PROPERTY(bool scanHome READ scanHome WRITE setScanHome NOTIFY scanHomeChanged)
     Q_PROPERTY(bool confirmCompose READ confirmCompose WRITE setConfirmCompose NOTIFY confirmComposeChanged)
     Q_PROPERTY(int logLines READ logLines WRITE setLogLines NOTIFY logLinesChanged)
-    Q_PROPERTY(QString socketPath READ socketPath CONSTANT)
+    Q_PROPERTY(QString dockerContext READ dockerContext WRITE setDockerContext NOTIFY dockerContextChanged)
+    Q_PROPERTY(QVariantList contextChoices READ contextChoices CONSTANT)
+    Q_PROPERTY(QString socketPath READ socketPath NOTIFY dockerContextChanged)
     Q_PROPERTY(QString filePath READ filePath CONSTANT)
 public:
     explicit AppSettings(QString filePath = defaultFilePath(), QObject *parent = nullptr);
@@ -28,6 +31,8 @@ public:
     bool scanHome() const { return m_scanHome; }
     bool confirmCompose() const { return m_confirmCompose; }
     int logLines() const { return m_logLines; }
+    QString dockerContext() const { return m_dockerContext; }
+    QVariantList contextChoices() const;
     QString socketPath() const;
     QString filePath() const { return m_store.fileName(); }
 
@@ -39,6 +44,7 @@ public:
     void setScanHome(bool on) { store("scanHome", m_scanHome, on, &AppSettings::scanHomeChanged); }
     void setConfirmCompose(bool on) { store("confirmCompose", m_confirmCompose, on, &AppSettings::confirmComposeChanged); }
     void setLogLines(int lines) { store("logLines", m_logLines, lines, &AppSettings::logLinesChanged); }
+    void setDockerContext(const QString &name);
 
 signals:
     void themeChanged();
@@ -49,6 +55,7 @@ signals:
     void scanHomeChanged();
     void confirmComposeChanged();
     void logLinesChanged();
+    void dockerContextChanged();
 
 private:
     template <typename T>
@@ -71,4 +78,5 @@ private:
     bool m_scanHome;
     bool m_confirmCompose;
     int m_logLines;
+    QString m_dockerContext;
 };

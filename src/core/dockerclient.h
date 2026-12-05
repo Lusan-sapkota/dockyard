@@ -13,7 +13,8 @@ class DockerClient : public QObject
 {
     Q_OBJECT
 public:
-    explicit DockerClient(QString socketPath = defaultSocketPath(), QObject *parent = nullptr);
+    // An empty socketPath follows DOCKER_HOST at every request, so a context switch reaches every client.
+    explicit DockerClient(QString socketPath = {}, QObject *parent = nullptr);
 
     static QString defaultSocketPath();
     void listContainers();
@@ -38,6 +39,8 @@ signals:
 private:
     void get(const QString &path, std::function<void(const HttpResponse &)> done);
     void request(const QByteArray &method, const QString &path, std::function<void(const HttpResponse &)> done);
+
+    QString socketPath() const { return m_socketPath.isEmpty() ? defaultSocketPath() : m_socketPath; }
 
     QString m_socketPath;
 };

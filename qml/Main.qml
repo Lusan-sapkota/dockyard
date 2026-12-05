@@ -87,7 +87,8 @@ ApplicationWindow {
 
             DaemonBanner {
                 Layout.fillWidth: true
-                visible: containerModel.error !== ""
+                // Enabling starts the system service, which only backs the default context.
+                visible: containerModel.error !== "" && appSettings.dockerContext === "default"
             }
 
             Item {

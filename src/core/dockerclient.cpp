@@ -97,11 +97,11 @@ void DockerClient::request(const QByteArray &method, const QString &path, std::f
     connect(socket, &QLocalSocket::errorOccurred, this, [this, socket](QLocalSocket::LocalSocketError error) {
         if (error == QLocalSocket::PeerClosedError)
             return;
-        emit failed(QStringLiteral("Cannot reach the Docker daemon at %1.").arg(m_socketPath));
+        emit failed(QStringLiteral("Cannot reach the Docker daemon at %1.").arg(socketPath()));
         socket->deleteLater();
     });
 
-    socket->connectToServer(m_socketPath);
+    socket->connectToServer(socketPath());
 }
 
 }
