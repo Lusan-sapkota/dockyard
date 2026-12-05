@@ -1,8 +1,11 @@
 #pragma once
 
 #include <QObject>
+#include <functional>
 
 #include "container.h"
+#include "httpresponse.h"
+#include "resource.h"
 
 namespace dockyard {
 
@@ -14,12 +17,16 @@ public:
 
     static QString defaultSocketPath();
     void listContainers();
+    void fetch(Resource kind);
 
 signals:
     void containersReady(const QList<dockyard::Container> &containers);
+    void rowsReady(dockyard::Resource kind, const QList<dockyard::Row> &rows);
     void failed(const QString &message);
 
 private:
+    void get(const QString &path, std::function<void(const HttpResponse &)> done);
+
     QString m_socketPath;
 };
 

@@ -1,0 +1,56 @@
+#include "resourcemodel.h"
+
+ResourceModel::ResourceModel(dockyard::Resource kind, QObject *parent) : QAbstractListModel(parent), m_kind(kind)
+{
+    connect(&m_client, &dockyard::DockerClient::rowsReady, this, &ResourceModel::setRows);
+    connect(&m_client, &dockyard::DockerClient::failed, this, &ResourceModel::setError);
+}
+
+int ResourceModel::rowCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : m_rows.size();
+}
+
+QVariant ResourceModel::data(const QModelIndex &index, int role) const
+{
+    if (!index.isValid() || index.row() >= m_rows.size())
+        return {};
+    const dockyard::Row &row = m_rows.at(index.row());
+    switch (role) {
+    case TitleRole: return row.title;
+    case SubtitleRole: return row.subtitle;
+    case DetailRole: return row.detail;
+    }
+    return {};
+}
+
+QHash<int, QByteArray> ResourceModel::roleNames() const
+{
+    return {{TitleRole, "title"}, {SubtitleRole, "subtitle"}, {DetailRole, "detail"}};
+}
+
+void ResourceModel::refresh()
+{
+    m_client.fetch(m_kind);
+}
+
+void ResourceModel::setRows(dockyard::Resource, const QList<dockyard::Row> &rows)
+{
+    beginResetModel();
+    m_rows = rows;
+    endResetModel();
+    setError({});
+}
+
+void ResourceModel::setError(const QString &message)
+{
+    if (!message.isEmpty()) {
+        beginResetModel();
+        m_rows.clear();
+        endResetModel();
+    }
+    if (m_error != message) {
+        m_error = message;
+        emit errorChanged();
+    }
+}

@@ -9,6 +9,8 @@ Page {
         return Theme.stopped
     }
 
+    onVisibleChanged: if (visible) containerModel.refresh()
+
     ListView {
         id: list
         anchors.fill: parent

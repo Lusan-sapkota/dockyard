@@ -6,6 +6,7 @@
 
 #include "dockerclient.h"
 #include "httpresponse.h"
+#include "resource.h"
 
 using namespace dockyard;
 
@@ -54,6 +55,18 @@ private slots:
         QCOMPARE(list[0].id, QString("abcdef123456"));
         QCOMPARE(list[0].name, QString("web"));
         QCOMPARE(list[0].state, QString("running"));
+    }
+
+    void parsesResourceRows()
+    {
+        const auto images = parseRows(Resource::Images, R"([{"Id":"sha256:abcdef1234567890","RepoTags":["nginx:latest"],"Size":1000}])");
+        QCOMPARE(images[0].title, QString("nginx:latest"));
+        QCOMPARE(images[0].subtitle, QString("abcdef123456"));
+        const auto volumes = parseRows(Resource::Volumes, R"({"Volumes":[{"Name":"data","Driver":"local","Mountpoint":"/v/data"}]})");
+        QCOMPARE(volumes[0].title, QString("data"));
+        QCOMPARE(volumes[0].detail, QString("local"));
+        const auto networks = parseRows(Resource::Networks, R"([{"Name":"bridge","Id":"1234567890abcdef","Driver":"bridge","Scope":"local"}])");
+        QCOMPARE(networks[0].detail, QString("bridge / local"));
     }
 
     void reportsMissingDaemon()

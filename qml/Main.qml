@@ -40,19 +40,27 @@ ApplicationWindow {
             onCurrentIndexChanged: pages.currentIndex = currentIndex
         }
 
-        StackLayout {
-            id: pages
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            spacing: 0
 
-            ContainersPage {}
+            DaemonBanner {
+                Layout.fillWidth: true
+                visible: containerModel.error !== ""
+            }
 
-            Repeater {
-                model: window.sections.slice(1)
-                delegate: PagePlaceholder {
-                    heading: modelData.name
-                    hint: modelData.hint
-                }
+            StackLayout {
+                id: pages
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                ContainersPage {}
+                PagePlaceholder { heading: "Compose"; hint: "Projects from any folder" }
+                ResourcePage { source: imageModel; emptyText: "No images" }
+                ResourcePage { source: volumeModel; emptyText: "No volumes" }
+                ResourcePage { source: networkModel; emptyText: "No networks" }
+                PagePlaceholder { heading: "Settings"; hint: "Theme, tray and notifications" }
             }
         }
     }

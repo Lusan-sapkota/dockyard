@@ -3,8 +3,6 @@
 #include <QLocalSocket>
 #include <memory>
 
-#include "httpresponse.h"
-
 namespace dockyard {
 
 DockerClient::DockerClient(QString socketPath, QObject *parent)
@@ -20,17 +18,27 @@ QString DockerClient::defaultSocketPath()
 
 void DockerClient::listContainers()
 {
+    get("/containers/json?all=1", [this](const HttpResponse &r) { emit containersReady(parseContainers(r.body)); });
+}
+
+void DockerClient::fetch(Resource kind)
+{
+    get(resourcePath(kind), [this, kind](const HttpResponse &r) { emit rowsReady(kind, parseRows(kind, r.body)); });
+}
+
+void DockerClient::get(const QString &path, std::function<void(const HttpResponse &)> done)
+{
     auto *socket = new QLocalSocket(this);
     auto buffer = std::make_shared<QByteArray>();
 
-    connect(socket, &QLocalSocket::connected, socket, [socket] {
-        socket->write("GET /containers/json?all=1 HTTP/1.1\r\nHost: docker\r\nConnection: close\r\n\r\n");
+    connect(socket, &QLocalSocket::connected, socket, [socket, path] {
+        socket->write("GET " + path.toUtf8() + " HTTP/1.1\r\nHost: docker\r\nConnection: close\r\n\r\n");
     });
     connect(socket, &QLocalSocket::readyRead, socket, [socket, buffer] { buffer->append(socket->readAll()); });
-    connect(socket, &QLocalSocket::disconnected, this, [this, socket, buffer] {
+    connect(socket, &QLocalSocket::disconnected, this, [this, socket, buffer, done] {
         const HttpResponse response = parseHttpResponse(*buffer);
         if (response.valid && response.status == 200)
-            emit containersReady(parseContainers(response.body));
+            done(response);
         else
             emit failed(QStringLiteral("Docker returned an unexpected response."));
         socket->deleteLater();
