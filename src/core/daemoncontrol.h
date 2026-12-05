@@ -5,7 +5,7 @@
 
 namespace dockyard {
 
-// Starts and enables the Docker service through polkit, so the password is never handled here.
+// Starts, enables and disables the Docker service through polkit, so the password is never handled here.
 class DaemonControl : public QObject
 {
     Q_OBJECT
@@ -17,6 +17,7 @@ public:
     bool busy() const { return m_process.state() != QProcess::NotRunning; }
     QString message() const { return m_message; }
     Q_INVOKABLE void enable();
+    Q_INVOKABLE void disable();
 
 signals:
     void busyChanged();
@@ -24,6 +25,7 @@ signals:
     void succeeded();
 
 private:
+    void run(const QStringList &systemctlArgs);
     void onFinished(int exitCode);
     void setMessage(const QString &message);
 

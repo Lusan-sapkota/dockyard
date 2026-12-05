@@ -15,10 +15,21 @@ DaemonControl::DaemonControl(QObject *parent) : QObject(parent)
 
 void DaemonControl::enable()
 {
+    run({"enable", "--now", "docker"});
+}
+
+void DaemonControl::disable()
+{
+    // The socket unit must go too, or systemd restarts Docker on the next connection.
+    run({"disable", "--now", "docker.service", "docker.socket"});
+}
+
+void DaemonControl::run(const QStringList &systemctlArgs)
+{
     if (busy())
         return;
     setMessage({});
-    m_process.start("pkexec", {"systemctl", "enable", "--now", "docker"});
+    m_process.start("pkexec", QStringList{"systemctl"} + systemctlArgs);
     emit busyChanged();
 }
 
@@ -32,7 +43,7 @@ void DaemonControl::onFinished(int exitCode)
     // pkexec exits with 126 when the authentication dialog is dismissed.
     const QString detail = QString::fromUtf8(m_process.readAllStandardError()).trimmed();
     setMessage(exitCode == 126 ? QStringLiteral("Authentication was cancelled.")
-                               : detail.isEmpty() ? QStringLiteral("Docker could not be enabled.") : detail);
+                               : detail.isEmpty() ? QStringLiteral("The Docker service could not be changed.") : detail);
 }
 
 void DaemonControl::setMessage(const QString &message)
