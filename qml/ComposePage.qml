@@ -41,7 +41,7 @@ Page {
             row = sourceRow
             title = (kind === "up" ? "Start " : "Stop ") + name + "?"
             detail = path
-            open()
+            appSettings.confirmCompose ? open() : confirmed()
         }
 
         message: action === "up"

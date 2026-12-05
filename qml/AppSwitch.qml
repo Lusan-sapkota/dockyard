@@ -4,8 +4,10 @@ import QtQuick.Controls
 Switch {
     id: root
 
-    spacing: 12
+    spacing: text === "" ? 0 : 12
+    horizontalPadding: text === "" ? 0 : 6
     Accessible.name: text
+    opacity: enabled ? 1 : 0.45
 
     indicator: Rectangle {
         x: root.leftPadding
@@ -39,6 +41,7 @@ Switch {
     }
 
     contentItem: Label {
+        visible: root.text !== ""
         leftPadding: root.indicator.width + root.spacing
         text: root.text
         color: Theme.text

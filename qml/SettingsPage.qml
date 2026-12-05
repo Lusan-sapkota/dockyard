@@ -3,12 +3,22 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 Page {
+    id: root
+
+    property var sections: []
+
     readonly property bool dockerRunning: containerModel.error === ""
     readonly property var themes: [
         { label: "Follow system", value: "system" },
         { label: "Light", value: "light" },
         { label: "Dark", value: "dark" }
     ]
+    readonly property var logSizes: [
+        { label: "Last 500 lines", value: 500 },
+        { label: "Last 1000 lines", value: 1000 },
+        { label: "Last 5000 lines", value: 5000 }
+    ]
+    readonly property var pageNames: sections.slice(0, -1).map(s => ({ label: s.name, value: s.name }))
 
     background: Rectangle { color: Theme.page }
 
@@ -22,33 +32,22 @@ Page {
         onConfirmed: daemonControl.disable()
     }
 
-    component Section: Card {
-        id: section
+    component Choice: AppComboBox {
+        property string setting
+        Layout.preferredWidth: 200
+        textRole: "label"
+        currentIndex: model.findIndex(o => o.value === appSettings[setting])
+        onActivated: appSettings[setting] = model[currentIndex].value
+    }
 
-        property string heading
-        property string hint
-        default property alias body: bodyLayout.data
-
-        Layout.fillWidth: true
-        interactive: false
-
-        ColumnLayout {
-            id: bodyLayout
-            width: parent.width
-            spacing: 8
-
-            Label { text: section.heading; font.bold: true; font.pixelSize: Theme.headingSize }
-            Label {
-                Layout.fillWidth: true
-                visible: section.hint !== ""
-                text: section.hint
-                color: Theme.muted
-                wrapMode: Text.WordWrap
-            }
-        }
+    component Toggle: AppSwitch {
+        property string setting
+        checked: appSettings[setting]
+        onToggled: appSettings[setting] = checked
     }
 
     ScrollView {
+        id: scroll
         anchors.fill: parent
         contentWidth: availableWidth
         ScrollBar.vertical: AppScrollBar {}
@@ -56,75 +55,134 @@ Page {
         ColumnLayout {
             x: Theme.spacing * 2
             y: Theme.spacing * 2
-            width: Math.min(parent.width - 4 * Theme.spacing, 640)
+            width: scroll.availableWidth - 4 * Theme.spacing
             spacing: Theme.spacing + 4
 
             PageHeader { Layout.fillWidth: true; title: "Settings"; subtitle: "Preferences are saved automatically" }
 
-            Section {
-                heading: "Appearance"
-                AppComboBox {
+            GridLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: Theme.spacing * 2
+                columns: width >= 900 ? 2 : 1
+                columnSpacing: Theme.spacing + 4
+                rowSpacing: Theme.spacing + 4
+
+                SettingsSection {
                     Layout.fillWidth: true
-                    Accessible.name: "Appearance: " + displayText
-                    model: themes
-                    textRole: "label"
-                    currentIndex: themes.findIndex(t => t.value === appSettings.theme)
-                    onActivated: appSettings.theme = themes[currentIndex].value
-                }
-            }
+                    Layout.fillHeight: true
+                    heading: "Appearance"
+                    iconName: "contrast"
 
-            Section {
-                heading: "System tray"
-                AppSwitch {
-                    text: "Show the tray icon"
-                    checked: appSettings.trayEnabled
-                    onToggled: appSettings.trayEnabled = checked
-                }
-            }
-
-            Section {
-                heading: "Compose projects"
-                hint: "Projects from containers always appear. Use Add folder on the Compose page for projects outside your home."
-                AppSwitch {
-                    text: "Scan the home folder for compose files"
-                    checked: appSettings.scanHome
-                    onToggled: appSettings.scanHome = checked
-                }
-            }
-
-            Section {
-                heading: "Docker service"
-                hint: "Changing the service asks for your password through the system prompt."
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.spacing
-                    Badge {
-                        text: dockerRunning ? "Running" : "Not running"
-                        tone: dockerRunning ? Theme.running : Theme.stopped
+                    SettingRow {
+                        title: "Theme"
+                        hint: "Follow system matches your desktop."
+                        Choice { model: root.themes; setting: "theme"; Accessible.name: "Theme" }
                     }
-                    Item { Layout.fillWidth: true }
-                    AppButton {
-                        text: daemonControl.busy ? "Waiting for authorization..." : dockerRunning ? "Disable Docker" : "Enable Docker"
-                        variant: dockerRunning ? "danger" : "primary"
-                        enabled: !daemonControl.busy
-                        onClicked: dockerRunning ? confirmDisable.open() : daemonControl.enable()
+                    SettingRow {
+                        title: "Start page"
+                        hint: "The page shown when Dockyard opens."
+                        Choice { model: root.pageNames; setting: "startPage"; Accessible.name: "Start page" }
                     }
                 }
-                Label {
-                    Layout.fillWidth: true
-                    visible: daemonControl.message !== ""
-                    text: daemonControl.message
-                    color: Theme.stopped
-                    wrapMode: Text.WordWrap
-                }
-                Label { text: "Socket: " + appSettings.socketPath; color: Theme.muted; font.pixelSize: Theme.captionSize }
-            }
 
-            Section {
-                heading: "About"
-                Label { text: "Dockyard " + Qt.application.version }
-                Label { Layout.fillWidth: true; text: appDescription; color: Theme.muted; wrapMode: Text.WordWrap }
+                SettingsSection {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    heading: "Window and tray"
+                    iconName: "window"
+
+                    SettingRow {
+                        title: "Show the tray icon"
+                        hint: "Open or quit Dockyard from the system tray."
+                        Toggle { setting: "trayEnabled"; Accessible.name: "Show the tray icon" }
+                    }
+                    SettingRow {
+                        title: "Close to tray"
+                        hint: "Closing the window keeps Dockyard running in the tray."
+                        Toggle { setting: "closeToTray"; enabled: appSettings.trayEnabled; Accessible.name: "Close to tray" }
+                    }
+                }
+
+                SettingsSection {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    heading: "Compose projects"
+                    iconName: "compose"
+
+                    SettingRow {
+                        title: "Scan the home folder"
+                        hint: "Finds compose files in your home. Projects from containers always appear."
+                        Toggle { setting: "scanHome"; Accessible.name: "Scan the home folder" }
+                    }
+                    SettingRow {
+                        title: "Confirm Up and Down"
+                        hint: "Ask before starting or stopping a project."
+                        Toggle { setting: "confirmCompose"; Accessible.name: "Confirm Up and Down" }
+                    }
+                }
+
+                SettingsSection {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    heading: "Logs"
+                    iconName: "lines"
+
+                    SettingRow {
+                        title: "Lines to load"
+                        hint: "How much history the Logs tab fetches. More lines take longer to load."
+                        Choice { model: root.logSizes; setting: "logLines"; Accessible.name: "Lines to load" }
+                    }
+                }
+
+                SettingsSection {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    heading: "Docker service"
+                    iconName: "power"
+
+                    SettingRow {
+                        title: "Service"
+                        hint: "Changing it asks for your password through the system prompt."
+                        Badge {
+                            text: dockerRunning ? "Running" : "Not running"
+                            tone: dockerRunning ? Theme.running : Theme.stopped
+                        }
+                        AppButton {
+                            text: daemonControl.busy ? "Waiting..." : dockerRunning ? "Disable" : "Enable"
+                            variant: dockerRunning ? "danger" : "primary"
+                            enabled: !daemonControl.busy
+                            Accessible.name: dockerRunning ? "Disable Docker" : "Enable Docker"
+                            onClicked: dockerRunning ? confirmDisable.open() : daemonControl.enable()
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        visible: daemonControl.message !== ""
+                        text: daemonControl.message
+                        color: Theme.stopped
+                        wrapMode: Text.WordWrap
+                    }
+                    SettingRow {
+                        title: "Socket"
+                        hint: appSettings.socketPath
+                    }
+                }
+
+                SettingsSection {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    heading: "About"
+                    iconName: "info"
+
+                    SettingRow {
+                        title: "Dockyard " + Qt.application.version
+                        hint: appDescription
+                    }
+                    SettingRow {
+                        title: "Settings file"
+                        hint: appSettings.filePath
+                    }
+                }
             }
         }
     }

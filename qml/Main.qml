@@ -44,10 +44,30 @@ ApplicationWindow {
                                     : [containerModel, composeModel, imageModel, volumeModel, networkModel][pages.currentIndex]?.refresh()
     }
 
+    function showWindow() {
+        window.show()
+        window.raise()
+        window.requestActivate()
+    }
+
+    Component.onCompleted: sidebar.currentIndex = Math.max(0, sections.findIndex(s => s.name === appSettings.startPage))
+    onClosing: close => {
+        if (appSettings.trayEnabled && appSettings.closeToTray) {
+            close.accepted = false
+            window.hide()
+        }
+    }
+
     Platform.SystemTrayIcon {
         visible: appSettings.trayEnabled
         icon.source: "qrc:/qt/qml/Dockyard/dockyard.svg"
         tooltip: appDescription
+        onActivated: reason => { if (reason === Platform.SystemTrayIcon.Trigger) window.showWindow() }
+
+        menu: Platform.Menu {
+            Platform.MenuItem { text: "Show Dockyard"; onTriggered: window.showWindow() }
+            Platform.MenuItem { text: "Quit"; onTriggered: Qt.quit() }
+        }
     }
 
     RowLayout {
@@ -88,7 +108,7 @@ ApplicationWindow {
                     ResourcePage { source: imageModel; heading: "Images"; kind: "image"; noun: "images"; iconName: "images" }
                     ResourcePage { source: volumeModel; heading: "Volumes"; kind: "volume"; noun: "volumes"; iconName: "volumes" }
                     ResourcePage { source: networkModel; heading: "Networks"; kind: "network"; noun: "networks"; iconName: "networks" }
-                    SettingsPage {}
+                    SettingsPage { sections: window.sections }
                 }
 
                 DetailsPage { anchors.fill: parent; visible: inspector.active }
