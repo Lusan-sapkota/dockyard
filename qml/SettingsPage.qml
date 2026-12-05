@@ -101,6 +101,11 @@ Page {
                         hint: "Closing the window keeps Dockyard running in the tray."
                         Toggle { setting: "closeToTray"; enabled: appSettings.trayEnabled; Accessible.name: "Close to tray" }
                     }
+                    SettingRow {
+                        title: "Notifications"
+                        hint: "Tell you when a container exits with an error or a compose command finishes. Shown through the tray icon."
+                        Toggle { setting: "notifications"; enabled: appSettings.trayEnabled; Accessible.name: "Notifications" }
+                    }
                 }
 
                 SettingsSection {

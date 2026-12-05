@@ -10,6 +10,7 @@ class AppSettings : public QObject
     Q_PROPERTY(QString startPage READ startPage WRITE setStartPage NOTIFY startPageChanged)
     Q_PROPERTY(bool trayEnabled READ trayEnabled WRITE setTrayEnabled NOTIFY trayEnabledChanged)
     Q_PROPERTY(bool closeToTray READ closeToTray WRITE setCloseToTray NOTIFY closeToTrayChanged)
+    Q_PROPERTY(bool notifications READ notifications WRITE setNotifications NOTIFY notificationsChanged)
     Q_PROPERTY(bool scanHome READ scanHome WRITE setScanHome NOTIFY scanHomeChanged)
     Q_PROPERTY(bool confirmCompose READ confirmCompose WRITE setConfirmCompose NOTIFY confirmComposeChanged)
     Q_PROPERTY(int logLines READ logLines WRITE setLogLines NOTIFY logLinesChanged)
@@ -23,6 +24,7 @@ public:
     QString startPage() const { return m_startPage; }
     bool trayEnabled() const { return m_trayEnabled; }
     bool closeToTray() const { return m_closeToTray; }
+    bool notifications() const { return m_notifications; }
     bool scanHome() const { return m_scanHome; }
     bool confirmCompose() const { return m_confirmCompose; }
     int logLines() const { return m_logLines; }
@@ -33,6 +35,7 @@ public:
     void setStartPage(const QString &page) { store("startPage", m_startPage, page, &AppSettings::startPageChanged); }
     void setTrayEnabled(bool on) { store("trayEnabled", m_trayEnabled, on, &AppSettings::trayEnabledChanged); }
     void setCloseToTray(bool on) { store("closeToTray", m_closeToTray, on, &AppSettings::closeToTrayChanged); }
+    void setNotifications(bool on) { store("notifications", m_notifications, on, &AppSettings::notificationsChanged); }
     void setScanHome(bool on) { store("scanHome", m_scanHome, on, &AppSettings::scanHomeChanged); }
     void setConfirmCompose(bool on) { store("confirmCompose", m_confirmCompose, on, &AppSettings::confirmComposeChanged); }
     void setLogLines(int lines) { store("logLines", m_logLines, lines, &AppSettings::logLinesChanged); }
@@ -42,6 +45,7 @@ signals:
     void startPageChanged();
     void trayEnabledChanged();
     void closeToTrayChanged();
+    void notificationsChanged();
     void scanHomeChanged();
     void confirmComposeChanged();
     void logLinesChanged();
@@ -63,6 +67,7 @@ private:
     QString m_startPage;
     bool m_trayEnabled;
     bool m_closeToTray;
+    bool m_notifications;
     bool m_scanHome;
     bool m_confirmCompose;
     int m_logLines;

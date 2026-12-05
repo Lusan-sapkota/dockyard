@@ -42,6 +42,7 @@ ComposeModel::ComposeModel(QString registryFile, QObject *parent)
     connect(&m_runner, &dockyard::ComposeRunner::finished, this, [this](bool ok) {
         emit busyChanged();
         setMessage(ok ? QString() : QStringLiteral("The command failed, see the output below."));
+        emit commandFinished(m_runningProject, m_runningCommand, ok);
     });
     connect(&m_scan, &QFutureWatcher<QStringList>::finished, this, [this] {
         m_scanned = m_scanEnabled ? m_scan.result() : QStringList();
@@ -185,6 +186,8 @@ void ComposeModel::run(int row, const QStringList &args)
     m_output.clear();
     emit outputChanged();
     setMessage({});
+    m_runningProject = m_projects.at(row).name;
+    m_runningCommand = args.first();
     m_runner.run(path, args);
     emit busyChanged();
 }

@@ -12,6 +12,7 @@
 #include "eventstream.h"
 #include "logdemuxer.h"
 #include "filtermodel.h"
+#include "notifier.h"
 #include <QStandardItemModel>
 #include "projectregistry.h"
 #include "prune.h"
@@ -213,6 +214,23 @@ private slots:
         QCOMPARE(containers[0].composeProject, QString("web"));
     }
 
+    void notifiesOnlyUnexpectedExits()
+    {
+        Notifier notifier;
+        QSignalSpy spy(&notifier, &Notifier::notify);
+        notifier.handleEvent("container", "die", "a", {{"name", "web"}, {"exitCode", "0"}});
+        notifier.handleEvent("container", "kill", "b", {{"signal", "15"}});
+        notifier.handleEvent("container", "die", "b", {{"name", "db"}, {"exitCode", "137"}});
+        QCOMPARE(spy.size(), 0);
+        notifier.handleEvent("container", "die", "b", {{"name", "db"}, {"exitCode", "1"}});
+        QCOMPARE(spy.size(), 1);
+        QCOMPARE(spy[0][0].toString(), QString("db stopped"));
+        QVERIFY(spy[0][2].toBool());
+        notifier.composeFinished("shop", "up", true);
+        QCOMPARE(spy[1][0].toString(), QString("docker compose up finished"));
+        QVERIFY(!spy[1][2].toBool());
+    }
+
     void parsesResourceRows()
     {
         const auto images = parseRows(Resource::Images, R"([{"Id":"sha256:abcdef1234567890","RepoTags":["nginx:latest"],"Size":1000}])");
@@ -291,12 +309,15 @@ private slots:
             settings.setScanHome(false);
             settings.setLogLines(5000);
             settings.setStartPage("Compose");
+            QVERIFY(settings.notifications());
+            settings.setNotifications(false);
         }
         AppSettings reloaded(file);
         QCOMPARE(reloaded.theme(), QString("dark"));
         QVERIFY(!reloaded.scanHome());
         QCOMPARE(reloaded.logLines(), 5000);
         QCOMPARE(reloaded.startPage(), QString("Compose"));
+        QVERIFY(!reloaded.notifications());
         reloaded.setTheme("system");
     }
 

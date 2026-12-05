@@ -49,6 +49,7 @@ signals:
     void scanningChanged();
     void outputChanged();
     void messageChanged();
+    void commandFinished(const QString &project, const QString &command, bool ok);
 
 private:
     void rebuild();
@@ -65,4 +66,6 @@ private:
     QList<dockyard::ComposeProject> m_projects;
     QString m_output;
     QString m_message;
+    QString m_runningProject;
+    QString m_runningCommand;
 };

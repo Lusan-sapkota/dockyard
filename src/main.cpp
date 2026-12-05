@@ -15,6 +15,7 @@
 #include "iconprovider.h"
 #include "inspector.h"
 #include "liveupdates.h"
+#include "notifier.h"
 #include "resourcemodel.h"
 #include "trayicon.h"
 
@@ -84,6 +85,13 @@ int main(int argc, char *argv[])
     live.watch("network", [&] { networks.refresh(); });
     QObject::connect(&live, &LiveUpdates::resync, &app, refreshAll);
     QObject::connect(&live, &LiveUpdates::event, &inspector, &Inspector::handleEvent);
+    Notifier notifier;
+    QObject::connect(&live, &LiveUpdates::event, &notifier, &Notifier::handleEvent);
+    QObject::connect(&compose, &ComposeModel::commandFinished, &notifier, &Notifier::composeFinished);
+    QObject::connect(&notifier, &Notifier::notify, &tray, [&](const QString &title, const QString &message, bool warning) {
+        if (settings.notifications() && settings.trayEnabled())
+            tray.showMessage(title, message, warning);
+    });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
 

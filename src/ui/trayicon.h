@@ -11,6 +11,10 @@ public:
     explicit TrayIcon(const QIcon &icon, const QString &tooltip, QObject *parent = nullptr);
 
     void setVisible(bool visible) { m_tray.setVisible(visible); }
+    void showMessage(const QString &title, const QString &message, bool warning)
+    {
+        m_tray.showMessage(title, message, warning ? QSystemTrayIcon::Warning : QSystemTrayIcon::Information);
+    }
 
 signals:
     void showRequested();
