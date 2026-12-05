@@ -120,6 +120,15 @@ QList<Fact> composeFacts(const QString &dir, const QByteArray &containersJson)
     return facts;
 }
 
+QStringList runningContainerIds(const QByteArray &containersJson)
+{
+    QStringList ids;
+    for (const QJsonValue &c : QJsonDocument::fromJson(containersJson).array())
+        if (c["State"].toString() == "running")
+            ids.append(c["Id"].toString());
+    return ids;
+}
+
 QString inspectPath(const QString &kind, const QString &id)
 {
     const QString safe = QString::fromUtf8(QUrl::toPercentEncoding(id));

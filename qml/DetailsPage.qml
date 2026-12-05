@@ -21,6 +21,12 @@ Page {
 
     background: Rectangle { color: Theme.page }
 
+    Binding {
+        target: statsFeed
+        property: "watching"
+        value: root.visible && root.currentTab === "Overview" && root.Window.visibility !== Window.Hidden && root.Window.visibility !== Window.Minimized
+    }
+
     onVisibleChanged: if (visible) {
         tabBar.current = 0
         editor.editing = false
@@ -101,7 +107,7 @@ Page {
                         iconName: "compose"
                         onClicked: inspector.open("compose", project.path, project.name)
                     }
-                    StatsCard { Layout.fillWidth: true; visible: inspector.kind === "container" && containerActions.status === "running" && statsFeed.ready }
+                    StatsCard { Layout.fillWidth: true; visible: statsFeed.ready && (inspector.kind === "compose" || containerActions.status === "running") }
 
                     Card {
                         Layout.fillWidth: true

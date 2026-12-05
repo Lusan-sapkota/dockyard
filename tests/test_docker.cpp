@@ -23,6 +23,7 @@
 #include "httpresponse.h"
 #include "resource.h"
 #include "stats.h"
+#include "statsfeed.h"
 #include "terminal.h"
 
 using namespace dockyard;
@@ -155,6 +156,44 @@ private slots:
         clients.first()->disconnectFromServer();
         QVERIFY(dropped.wait(3000));
         QTRY_COMPARE_WITH_TIMEOUT(connected.size(), 2, 3000);
+    }
+
+    void sumsProjectStatsAndPausesWhenHidden()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("docker.sock");
+        QLocalServer server;
+        QVERIFY(server.listen(path));
+        int open = 0;
+        connect(&server, &QLocalServer::newConnection, this, [&] {
+            QLocalSocket *client = server.nextPendingConnection();
+            ++open;
+            connect(client, &QLocalSocket::disconnected, this, [&open] { --open; });
+            connect(client, &QLocalSocket::readyRead, client, [client] {
+                client->readAll();
+                const QByteArray sample = "{\"memory_stats\":{\"usage\":1048576}}\n";
+                client->write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" + QByteArray::number(sample.size(), 16) + "\r\n" + sample + "\r\n");
+                client->flush();
+            });
+        });
+
+        StatsFeed feed(path);
+        feed.setContainers({"a", "b"});
+        QTRY_VERIFY_WITH_TIMEOUT(feed.ready(), 3000);
+        QCOMPARE(open, 2);
+        QCOMPARE(feed.memoryHistory().last().toDouble(), 2.0 * 1048576);
+        QVERIFY(feed.memory().contains("2 containers"));
+
+        feed.setWatching(false);
+        QTRY_COMPARE_WITH_TIMEOUT(open, 0, 3000);
+        feed.setContainers({"a"});
+        QTest::qWait(100);
+        QCOMPARE(open, 0);
+        feed.setWatching(true);
+        QTRY_COMPARE_WITH_TIMEOUT(open, 1, 3000);
+        QCOMPARE(dockyard::runningContainerIds("[{\"Id\":\"x\",\"State\":\"running\"},{\"Id\":\"y\",\"State\":\"exited\"}]"), QStringList{"x"});
+        feed.stop();
+        QTRY_COMPARE_WITH_TIMEOUT(open, 0, 3000);
     }
 
     void parsesStatsSample()

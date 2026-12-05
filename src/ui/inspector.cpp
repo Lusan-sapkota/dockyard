@@ -157,7 +157,9 @@ void Inspector::setDetails(const QString &id, const QByteArray &json)
     const bool compose = m_kind == "compose";
     for (const dockyard::Fact &fact : compose ? dockyard::composeFacts(m_id, json) : dockyard::summarize(m_kind, json))
         m_facts.append(QVariantMap{{"label", fact.label}, {"value", fact.value}});
-    if (!compose)
+    if (compose)
+        m_statsFeed.setContainers(dockyard::runningContainerIds(json));
+    else
         m_raw = QString::fromUtf8(QJsonDocument::fromJson(json).toJson(QJsonDocument::Indented));
     m_loading = false;
     emit changed();

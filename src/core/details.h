@@ -15,5 +15,6 @@ struct Fact {
 QString inspectPath(const QString &kind, const QString &id);
 QList<Fact> summarize(const QString &kind, const QByteArray &json);
 QList<Fact> composeFacts(const QString &dir, const QByteArray &containersJson);
+QStringList runningContainerIds(const QByteArray &containersJson);
 
 }

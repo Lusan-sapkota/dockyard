@@ -1,12 +1,16 @@
 #pragma once
 
 #include <QObject>
+#include <QTimer>
 #include <QVariantList>
 
-#include "dockerclient.h"
-#include "httpstream.h"
+#include <map>
+#include <memory>
 
-// Streams CPU and memory use of one running container and keeps a short history for the sparklines.
+#include "httpstream.h"
+#include "stats.h"
+
+// Streams CPU and memory of one or more running containers, summed, with a short history for the sparklines.
 class StatsFeed : public QObject
 {
     Q_OBJECT
@@ -15,6 +19,7 @@ class StatsFeed : public QObject
     Q_PROPERTY(QString memory READ memory NOTIFY changed)
     Q_PROPERTY(QVariantList cpuHistory READ cpuHistory NOTIFY changed)
     Q_PROPERTY(QVariantList memoryHistory READ memoryHistory NOTIFY changed)
+    Q_PROPERTY(bool watching READ watching WRITE setWatching NOTIFY watchingChanged)
 public:
     explicit StatsFeed(QString socketPath = {}, QObject *parent = nullptr);
 
@@ -23,18 +28,34 @@ public:
     QString memory() const { return m_memory; }
     QVariantList cpuHistory() const { return m_cpuHistory; }
     QVariantList memoryHistory() const { return m_memoryHistory; }
+    bool watching() const { return m_watching; }
+    void setWatching(bool watching);
 
-    void start(const QString &containerId);
+    void start(const QString &containerId) { setContainers({containerId}); }
+    void setContainers(const QStringList &ids);
     void stop();
 
 signals:
     void changed();
+    void watchingChanged();
 
 private:
-    void read(const QByteArray &bytes);
+    struct Source
+    {
+        explicit Source(const QString &socketPath) : http(socketPath) {}
+        dockyard::HttpStream http;
+        QByteArray buffer;
+        dockyard::ContainerStats latest;
+        bool seen = false;
+    };
 
-    dockyard::HttpStream m_http;
-    QByteArray m_buffer;
+    void open(const QString &id, Source &source);
+    void sample();
+
+    QString m_socketPath;
+    std::map<QString, std::unique_ptr<Source>> m_sources;
+    QTimer m_tick;
+    bool m_watching = true;
     QString m_memory;
     QVariantList m_cpuHistory;
     QVariantList m_memoryHistory;
