@@ -98,7 +98,7 @@ Page {
                     }
                     SettingRow {
                         title: "Close to tray"
-                        hint: "Closing the window keeps Dockyard running in the tray."
+                        hint: "When on, closing the window keeps Dockyard running in the tray. When off, closing the window quits Dockyard."
                         Toggle { setting: "closeToTray"; enabled: appSettings.trayEnabled; Accessible.name: "Close to tray" }
                     }
                     SettingRow {
