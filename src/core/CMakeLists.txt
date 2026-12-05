@@ -1,0 +1,4 @@
+add_library(dockyard_core STATIC appinfo.cpp)
+target_include_directories(dockyard_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(dockyard_core PRIVATE DOCKYARD_VERSION="${PROJECT_VERSION}")
+target_link_libraries(dockyard_core PUBLIC Qt6::Core)
