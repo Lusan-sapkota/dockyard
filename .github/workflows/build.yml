@@ -1,8 +1,23 @@
 name: build
 
+# Docs and text only changes skip the build, CMakeLists.txt still triggers it.
 on:
   push:
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**.md"
+      - "!**.txt"
+      - "**/CMakeLists.txt"
+      - "!LICENSE"
   pull_request:
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**.md"
+      - "!**.txt"
+      - "**/CMakeLists.txt"
+      - "!LICENSE"
 
 jobs:
   build:
