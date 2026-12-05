@@ -40,10 +40,9 @@ Rectangle {
             AppToolTip { visible: root.compact && status.hovered; text: root.dockerRunning ? "Docker is running" : "Docker is not running" }
 
             Item { Layout.fillWidth: root.compact }
-            Rectangle {
-                Layout.preferredWidth: 8
-                Layout.preferredHeight: 8
-                radius: 4
+            IconImage {
+                name: "docker"
+                size: 16
                 color: root.dockerRunning ? Theme.running : Theme.stopped
             }
             Label {
