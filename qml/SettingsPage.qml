@@ -156,12 +156,8 @@ Page {
 
                     SettingRow {
                         visible: appSettings.dockerContext === "default"
-                        title: "Service"
+                        title: dockerRunning ? "Docker is running" : "Docker is not running"
                         hint: "Changing it asks for your password through the system prompt."
-                        Badge {
-                            text: dockerRunning ? "Running" : "Not running"
-                            tone: dockerRunning ? Theme.running : Theme.stopped
-                        }
                         AppButton {
                             text: daemonControl.busy ? "Waiting..." : dockerRunning ? "Disable" : "Enable"
                             variant: dockerRunning ? "danger" : "primary"
