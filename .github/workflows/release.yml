@@ -1,0 +1,74 @@
+name: release
+
+# A version tag builds, tests and packages everything, then drafts a release for packaging/sign-release.sh to publish.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  packages:
+    strategy:
+      matrix:
+        image: ["ubuntu:26.04", "fedora:latest"]
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - name: Install git
+        run: command -v apt-get && (apt-get update -qq && apt-get install -y -qq git) || dnf install -y -q git
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the version matches the tag
+        run: |
+          git config --global --add safe.directory "$PWD"
+          test "$(git describe --tags --match 'v[0-9]*')" = "$GITHUB_REF_NAME"
+      - run: sh packaging/build-package.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ strategy.job-index }}
+          path: dist/*
+
+  appimage:
+    runs-on: ubuntu-24.04
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.*
+          cache: true
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libssl-dev libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 libxcb-cursor0 libegl1 libfontconfig1 libdbus-1-3
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+      - run: sh packaging/build-appimage.sh build dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: dist/*
+
+  release:
+    needs: [packages, appimage]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Write checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes --title "Dockyard ${GITHUB_REF_NAME#v}"

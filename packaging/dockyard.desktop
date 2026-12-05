@@ -1,7 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Dockyard
-Comment=Manage all your Docker containers and compose projects in one window.
+GenericName=Docker Manager
+Comment=Manage Docker containers and compose projects
 Exec=dockyard
 Icon=dockyard
 Categories=Development;

@@ -19,6 +19,7 @@
 #include "notifier.h"
 #include "resourcemodel.h"
 #include "trayicon.h"
+#include "updater.h"
 
 int main(int argc, char *argv[])
 {
@@ -44,6 +45,7 @@ int main(int argc, char *argv[])
     dockyard::DaemonControl daemon;
     Inspector inspector;
     Cleaner cleaner;
+    Updater updater(settings);
     TrayIcon tray(app.windowIcon(), dockyard::appDescription());
     tray.setVisible(settings.trayEnabled());
     QObject::connect(&settings, &AppSettings::trayEnabledChanged, &tray, [&] { tray.setVisible(settings.trayEnabled()); });
@@ -71,6 +73,7 @@ int main(int argc, char *argv[])
     context->setContextProperty("logFeed", inspector.logFeed());
     context->setContextProperty("statsFeed", inspector.statsFeed());
     context->setContextProperty("tray", &tray);
+    context->setContextProperty("updater", &updater);
 
     const auto refreshAll = [&] {
         containers.refresh();
@@ -98,6 +101,10 @@ int main(int argc, char *argv[])
     QObject::connect(&notifier, &Notifier::notify, &tray, [&](const QString &title, const QString &message, bool warning) {
         if (settings.notifications() && settings.trayEnabled())
             tray.showMessage(title, message, warning);
+    });
+    QObject::connect(&updater, &Updater::available, &tray, [&](const QString &version) {
+        if (settings.trayEnabled())
+            tray.showMessage("Dockyard " + version + " is available", "Open Settings to install it.", false);
     });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

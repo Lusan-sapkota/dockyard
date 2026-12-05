@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QDateTime>
 #include <QObject>
 #include <QSettings>
 #include <QVariantList>
@@ -30,6 +31,8 @@ public:
     bool closeToTray() const { return m_closeToTray; }
     bool notifications() const { return m_notifications; }
     bool sidebarCollapsed() const { return m_sidebarCollapsed; }
+    QDateTime lastUpdateCheck() const { return m_store.value("lastUpdateCheck").toDateTime(); }
+    void setLastUpdateCheck(const QDateTime &time) { m_store.setValue("lastUpdateCheck", time); }
     bool scanHome() const { return m_scanHome; }
     bool confirmCompose() const { return m_confirmCompose; }
     int logLines() const { return m_logLines; }

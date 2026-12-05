@@ -19,6 +19,7 @@
 #include <QStandardItemModel>
 #include "projectregistry.h"
 #include "prune.h"
+#include "release.h"
 #include "httpresponse.h"
 #include "resource.h"
 #include "stats.h"
@@ -276,6 +277,41 @@ private slots:
             QCOMPARE(seen[i], i);
     }
 
+    void parsesReleasesAndPicksAssets()
+    {
+        const QByteArray json = "{\"tag_name\":\"v0.2.0\",\"html_url\":\"https://github.com/o/r/releases/tag/v0.2.0\",\"assets\":["
+            "{\"name\":\"dockyard_0.2.0_amd64.deb\",\"browser_download_url\":\"https://github.com/o/r/releases/download/v0.2.0/dockyard_0.2.0_amd64.deb\"},"
+            "{\"name\":\"dockyard-0.2.0-x86_64.AppImage\",\"browser_download_url\":\"https://github.com/o/r/releases/download/v0.2.0/dockyard-0.2.0-x86_64.AppImage\"},"
+            "{\"name\":\"evil.rpm\",\"browser_download_url\":\"http://example.com/evil.rpm\"}]}";
+        const dockyard::Release release = dockyard::parseRelease(QJsonDocument::fromJson(json).object());
+        QCOMPARE(release.version, QString("0.2.0"));
+        QCOMPARE(release.assets.size(), 2);
+        QVERIFY(dockyard::isNewer("0.2.0", "0.1.0"));
+        QVERIFY(dockyard::isNewer("0.10.0", "0.9.3-4-gabc-dirty"));
+        QVERIFY(!dockyard::isNewer("0.2.0", "0.2.0-3-gabc"));
+        QVERIFY(!dockyard::isNewer("", "0.1.0"));
+        QCOMPARE(dockyard::assetFor(dockyard::InstallKind::Deb, release.assets.keys()), QString("dockyard_0.2.0_amd64.deb"));
+        QCOMPARE(dockyard::assetFor(dockyard::InstallKind::AppImage, release.assets.keys()), QString("dockyard-0.2.0-x86_64.AppImage"));
+        QVERIFY(dockyard::assetFor(dockyard::InstallKind::Rpm, release.assets.keys()).isEmpty());
+        QVERIFY(dockyard::assetFor(dockyard::InstallKind::Other, release.assets.keys()).isEmpty());
+    }
+
+    void verifiesSignedChecksums()
+    {
+        const QByteArray key = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEANnkv9j8l4njBefMK0n+udihDhAIGWOWXtUHwX74lYjI=\n-----END PUBLIC KEY-----\n";
+        const QByteArray sums = "abc123  dockyard_0.2.0_amd64.deb\n";
+        const QByteArray signature = QByteArray::fromBase64("SyDyVUoZfMfkUp9jubxFfq/De+RWpCnMoAH5KjM7xTlCtOQmOwadlX4U4flRed3tLelK9LefKCs5aB5j9WhtBA==");
+        QVERIFY(dockyard::verifySignature(sums, signature, key));
+        QVERIFY(!dockyard::verifySignature("abc124  dockyard_0.2.0_amd64.deb\n", signature, key));
+        QVERIFY(!dockyard::verifySignature(sums, signature, "not a key"));
+        QFile shipped(QFINDTESTDATA("../packaging/release-key.pem"));
+        QVERIFY(shipped.open(QIODevice::ReadOnly));
+        QVERIFY(!dockyard::verifySignature(sums, signature, shipped.readAll()));
+        QCOMPARE(dockyard::checksumFor(sums, "dockyard_0.2.0_amd64.deb"), QByteArray("abc123"));
+        QCOMPARE(dockyard::checksumFor("ABC *x.deb\n", "x.deb"), QByteArray("abc"));
+        QVERIFY(dockyard::checksumFor(sums, "dockyard_0.2.0_amd64.de").isEmpty());
+    }
+
     void filtersAndTrimsLines()
     {
         LineModel model;
@@ -419,7 +455,7 @@ private slots:
         root.mkpath("apps/node_modules/pkg");
         root.mkpath(".hidden/stack");
         for (const char *p : {"apps/jellyfin/compose.yaml", "apps/node_modules/pkg/compose.yaml", ".hidden/stack/compose.yaml"})
-            QFile(root.filePath(p)).open(QIODevice::WriteOnly);
+            QVERIFY(QFile(root.filePath(p)).open(QIODevice::WriteOnly));
         QCOMPARE(scanForComposeProjects(dir.path(), 4), QStringList{root.filePath("apps/jellyfin")});
         QVERIFY(scanForComposeProjects(dir.path(), 1).isEmpty());
     }
@@ -564,7 +600,7 @@ private slots:
     {
         QTemporaryDir dir;
         QVERIFY(findComposeFile(dir.path()).isEmpty());
-        QFile(dir.filePath("docker-compose.yml")).open(QIODevice::WriteOnly);
+        QVERIFY(QFile(dir.filePath("docker-compose.yml")).open(QIODevice::WriteOnly));
         QCOMPARE(findComposeFile(dir.path()), QString("docker-compose.yml"));
     }
 

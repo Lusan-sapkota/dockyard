@@ -23,6 +23,7 @@ qt_add_qml_module(dockyard
     QML_FILES ${QML_FILES}
     RESOURCES ${RESOURCE_FILES} ${ICON_FILES}
 )
+qt_add_resources(dockyard release_key PREFIX / BASE ${CMAKE_SOURCE_DIR}/packaging FILES ${CMAKE_SOURCE_DIR}/packaging/release-key.pem)
 target_link_libraries(dockyard PRIVATE dockyard_core dockyard_ui Qt6::Widgets Qt6::Quick Qt6::QuickControls2)
 
 include(GNUInstallDirs)

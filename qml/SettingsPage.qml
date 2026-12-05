@@ -184,6 +184,41 @@ Page {
                     SettingRow {
                         title: "Dockyard " + Qt.application.version
                         hint: appDescription
+
+                        AppButton {
+                            visible: ["idle", "current", "failed", "checking"].includes(updater.state)
+                            text: updater.state === "checking" ? "Checking..." : "Check for updates"
+                            iconName: "refresh"
+                            enabled: updater.state !== "checking"
+                            onClicked: updater.check()
+                        }
+                        AppButton {
+                            visible: updater.state === "available"
+                            text: updater.canInstall ? "Update to " + updater.latest : "Open release page"
+                            variant: "primary"
+                            onClicked: updater.canInstall ? updater.install() : updater.openPage()
+                        }
+                        AppButton {
+                            visible: ["downloading", "installing"].includes(updater.state)
+                            enabled: false
+                            text: updater.state === "installing" ? "Installing..." : "Downloading " + updater.progress + "%"
+                        }
+                        AppButton {
+                            visible: updater.state === "ready"
+                            text: "Restart to update"
+                            variant: "primary"
+                            onClicked: updater.restart()
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        text: updater.state === "available" && updater.message === "" ? "Dockyard " + updater.latest + " is available."
+                            : updater.state === "ready" ? "Dockyard " + updater.latest + " is installed. Restart to start using it."
+                            : updater.message
+                        color: updater.state === "failed" ? Theme.stopped : Theme.muted
+                        font.pixelSize: Theme.captionSize
+                        wrapMode: Text.WordWrap
                     }
                     SettingRow {
                         title: "Settings file"
