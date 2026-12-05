@@ -24,9 +24,15 @@ ctest --test-dir build --output-on-failure   # run tests
 rm -rf build                      # clean
 ```
 
+## Packages and other platforms
+
+Dockyard is built for Linux, and I package it for Linux myself, because that is what I use and what I can test.
+
+If you use another operating system and want Dockyard there, please open an issue or email me at [contact@lusansapkota.com.np](mailto:contact@lusansapkota.com.np). I will be happy to build it for you. I only have Linux, so I will need your help to test the build before it is released.
+
 ## Feedback
 
-Want a package or a feature? Open an issue or send me an email, and I will help you test it.
+Open an issue or send me an email at [contact@lusansapkota.com.np](mailto:contact@lusansapkota.com.np).
 
 ## License
 
