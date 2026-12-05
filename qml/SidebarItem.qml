@@ -10,6 +10,8 @@ ItemDelegate {
     property string iconName
 
     implicitHeight: 40
+    leftPadding: compact ? 0 : 12
+    rightPadding: compact ? 0 : 12
     HoverHandler { cursorShape: Qt.PointingHandCursor }
 
     AppToolTip { visible: root.compact && root.hovered; text: root.text }
@@ -23,7 +25,7 @@ ItemDelegate {
     contentItem: RowLayout {
         spacing: Theme.spacing
 
-        Item { Layout.fillWidth: root.compact }
+        Item { visible: root.compact; Layout.fillWidth: true }
         IconImage {
             name: root.iconName
             size: 20
@@ -37,6 +39,6 @@ ItemDelegate {
             color: root.selected ? Theme.accent : Theme.text
             elide: Text.ElideRight
         }
-        Item { Layout.fillWidth: root.compact }
+        Item { visible: root.compact; Layout.fillWidth: true }
     }
 }

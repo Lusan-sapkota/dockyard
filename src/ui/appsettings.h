@@ -12,6 +12,7 @@ class AppSettings : public QObject
     Q_PROPERTY(bool trayEnabled READ trayEnabled WRITE setTrayEnabled NOTIFY trayEnabledChanged)
     Q_PROPERTY(bool closeToTray READ closeToTray WRITE setCloseToTray NOTIFY closeToTrayChanged)
     Q_PROPERTY(bool notifications READ notifications WRITE setNotifications NOTIFY notificationsChanged)
+    Q_PROPERTY(bool sidebarCollapsed READ sidebarCollapsed WRITE setSidebarCollapsed NOTIFY sidebarCollapsedChanged)
     Q_PROPERTY(bool scanHome READ scanHome WRITE setScanHome NOTIFY scanHomeChanged)
     Q_PROPERTY(bool confirmCompose READ confirmCompose WRITE setConfirmCompose NOTIFY confirmComposeChanged)
     Q_PROPERTY(int logLines READ logLines WRITE setLogLines NOTIFY logLinesChanged)
@@ -28,6 +29,7 @@ public:
     bool trayEnabled() const { return m_trayEnabled; }
     bool closeToTray() const { return m_closeToTray; }
     bool notifications() const { return m_notifications; }
+    bool sidebarCollapsed() const { return m_sidebarCollapsed; }
     bool scanHome() const { return m_scanHome; }
     bool confirmCompose() const { return m_confirmCompose; }
     int logLines() const { return m_logLines; }
@@ -41,6 +43,7 @@ public:
     void setTrayEnabled(bool on) { store("trayEnabled", m_trayEnabled, on, &AppSettings::trayEnabledChanged); }
     void setCloseToTray(bool on) { store("closeToTray", m_closeToTray, on, &AppSettings::closeToTrayChanged); }
     void setNotifications(bool on) { store("notifications", m_notifications, on, &AppSettings::notificationsChanged); }
+    void setSidebarCollapsed(bool on) { store("sidebarCollapsed", m_sidebarCollapsed, on, &AppSettings::sidebarCollapsedChanged); }
     void setScanHome(bool on) { store("scanHome", m_scanHome, on, &AppSettings::scanHomeChanged); }
     void setConfirmCompose(bool on) { store("confirmCompose", m_confirmCompose, on, &AppSettings::confirmComposeChanged); }
     void setLogLines(int lines) { store("logLines", m_logLines, lines, &AppSettings::logLinesChanged); }
@@ -52,6 +55,7 @@ signals:
     void trayEnabledChanged();
     void closeToTrayChanged();
     void notificationsChanged();
+    void sidebarCollapsedChanged();
     void scanHomeChanged();
     void confirmComposeChanged();
     void logLinesChanged();
@@ -75,6 +79,7 @@ private:
     bool m_trayEnabled;
     bool m_closeToTray;
     bool m_notifications;
+    bool m_sidebarCollapsed;
     bool m_scanHome;
     bool m_confirmCompose;
     int m_logLines;

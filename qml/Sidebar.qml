@@ -8,10 +8,12 @@ Rectangle {
     property var sections: []
     property int currentIndex: 0
     property bool compact: false
+    property bool collapsible: true
     property bool dockerRunning: false
 
     color: Theme.sidebar
     implicitWidth: compact ? 68 : 220
+    Behavior on implicitWidth { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
     ColumnLayout {
         anchors.fill: parent
@@ -31,6 +33,16 @@ Rectangle {
         }
 
         Item { Layout.fillHeight: true }
+
+        SidebarItem {
+            Layout.fillWidth: true
+            text: root.compact ? "Expand sidebar" : "Collapse sidebar"
+            iconName: "sidebar"
+            compact: root.compact
+            visible: root.collapsible
+            Accessible.name: text
+            onClicked: appSettings.sidebarCollapsed = !appSettings.sidebarCollapsed
+        }
 
         RowLayout {
             Layout.fillWidth: true

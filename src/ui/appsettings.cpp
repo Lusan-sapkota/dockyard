@@ -15,6 +15,7 @@ AppSettings::AppSettings(QString filePath, QObject *parent)
     m_trayEnabled = m_store.value("trayEnabled", true).toBool();
     m_closeToTray = m_store.value("closeToTray", false).toBool();
     m_notifications = m_store.value("notifications", true).toBool();
+    m_sidebarCollapsed = m_store.value("sidebarCollapsed", false).toBool();
     m_scanHome = m_store.value("scanHome", true).toBool();
     m_confirmCompose = m_store.value("confirmCompose", true).toBool();
     m_logLines = m_store.value("logLines", 1000).toInt();

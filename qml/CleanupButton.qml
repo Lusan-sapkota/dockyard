@@ -14,10 +14,15 @@ AppButton {
         volumes: { noun: "unused volumes", what: "The data in these volumes is deleted for good and cannot be recovered. Only anonymous volumes that no container uses are removed, named volumes are kept." }
     })[kind]
 
-    text: cleaner.busy ? "Checking..." : "Clean up"
+    // The busy look waits a moment, so a quick check does not make the button flicker.
+    readonly property bool checking: cleaner.busy && !settle.running
+
+    text: checking ? "Checking..." : "Clean up"
     iconName: "trash"
-    enabled: !cleaner.busy
-    onClicked: cleaner.preview(kind)
+    enabled: !checking
+    onClicked: if (!cleaner.busy) cleaner.preview(kind)
+
+    Timer { id: settle; interval: 400; running: cleaner.busy }
 
     function inform(title, message) {
         dialog.title = title

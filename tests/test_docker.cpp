@@ -447,6 +447,8 @@ private slots:
             settings.setStartPage("Compose");
             QVERIFY(settings.notifications());
             settings.setNotifications(false);
+            QVERIFY(!settings.sidebarCollapsed());
+            settings.setSidebarCollapsed(true);
         }
         AppSettings reloaded(file);
         QCOMPARE(reloaded.theme(), QString("dark"));
@@ -454,6 +456,7 @@ private slots:
         QCOMPARE(reloaded.logLines(), 5000);
         QCOMPARE(reloaded.startPage(), QString("Compose"));
         QVERIFY(!reloaded.notifications());
+        QVERIFY(reloaded.sidebarCollapsed());
         reloaded.setTheme("system");
     }
 

@@ -75,7 +75,9 @@ ApplicationWindow {
             Layout.fillHeight: true
             sections: window.sections
             dockerRunning: containerModel.error === ""
-            compact: window.width < 720
+            // A narrow window keeps the sidebar collapsed, so the toggle only shows when there is room.
+            collapsible: window.width >= 720
+            compact: appSettings.sidebarCollapsed || !collapsible
             currentIndex: pages.currentIndex
             onCurrentIndexChanged: { pages.currentIndex = currentIndex; if (inspector.active) details.requestClose() }
         }
