@@ -92,7 +92,8 @@ Page {
                     spacing: Theme.spacing
 
                     ComposeActions { Layout.fillWidth: true; visible: inspector.kind === "compose" }
-                    ContainerActions { Layout.fillWidth: true; visible: inspector.kind === "container" && inspector.facts.length > 0 }
+                    ContainerActions { id: containerActions; Layout.fillWidth: true; visible: inspector.kind === "container" && inspector.facts.length > 0 }
+                    StatsCard { Layout.fillWidth: true; visible: inspector.kind === "container" && containerActions.status === "running" && statsFeed.ready }
 
                     Card {
                         Layout.fillWidth: true

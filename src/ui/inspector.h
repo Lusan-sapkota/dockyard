@@ -7,6 +7,7 @@
 #include "composefile.h"
 #include "dockerclient.h"
 #include "logfeed.h"
+#include "statsfeed.h"
 
 class Inspector : public QObject
 {
@@ -50,6 +51,7 @@ public:
     Q_INVOKABLE void checkComposeFile(const QString &text);
     Q_INVOKABLE QString quickCheck(const QString &text) const { return dockyard::quickComposeCheck(text); }
     LogFeed *logFeed() { return &m_logFeed; }
+    StatsFeed *statsFeed() { return &m_statsFeed; }
     void handleEvent(const QString &type, const QString &action, const QString &id, const QVariantMap &attributes, qint64 timeNano);
 
 signals:
@@ -66,6 +68,7 @@ private:
 
     dockyard::DockerClient m_client;
     LogFeed m_logFeed;
+    StatsFeed m_statsFeed;
     QTimer m_reload;
     dockyard::ComposeFileSaver m_saver;
     QDateTime m_fileTime;

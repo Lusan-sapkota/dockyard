@@ -16,6 +16,7 @@
 #include "projectregistry.h"
 #include "httpresponse.h"
 #include "resource.h"
+#include "stats.h"
 
 using namespace dockyard;
 
@@ -141,6 +142,22 @@ private slots:
         clients.first()->disconnectFromServer();
         QVERIFY(dropped.wait(3000));
         QTRY_COMPARE_WITH_TIMEOUT(connected.size(), 2, 3000);
+    }
+
+    void parsesStatsSample()
+    {
+        const QJsonObject sample = QJsonDocument::fromJson(R"({
+            "cpu_stats": {"cpu_usage": {"total_usage": 3000}, "system_cpu_usage": 20000, "online_cpus": 4},
+            "precpu_stats": {"cpu_usage": {"total_usage": 1000}, "system_cpu_usage": 10000},
+            "memory_stats": {"usage": 500, "limit": 4000, "stats": {"inactive_file": 100}}})").object();
+        const ContainerStats stats = parseStats(sample);
+        QCOMPARE(stats.cpuPercent, 80.0);
+        QCOMPARE(stats.memoryUsed, 400);
+        QCOMPARE(stats.memoryLimit, 4000);
+
+        QJsonObject first = sample;
+        first["precpu_stats"] = QJsonObject();
+        QCOMPARE(parseStats(first).cpuPercent, 0.0);
     }
 
     void parsesResourceRows()

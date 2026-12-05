@@ -38,6 +38,8 @@ void Inspector::handleEvent(const QString &type, const QString &action, const QS
         && attributes.value("com.docker.compose.project.working_dir").toString() == m_id;
     if ((same || inProject) && action == "start")
         m_logFeed.resume(timeNano);
+    if (same && action == "start")
+        m_statsFeed.start(m_id);
     if ((same || inProject) && !m_reload.isActive())
         m_reload.start();
 }
@@ -61,6 +63,9 @@ void Inspector::open(const QString &kind, const QString &id, const QString &titl
     m_raw.clear();
     m_saveMessage.clear();
     m_logFeed.clear();
+    m_statsFeed.stop();
+    if (kind == "container")
+        m_statsFeed.start(id);
     refresh();
 }
 
@@ -68,6 +73,7 @@ void Inspector::close()
 {
     m_id.clear();
     m_logFeed.clear();
+    m_statsFeed.stop();
     emit changed();
 }
 

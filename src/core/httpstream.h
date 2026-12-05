@@ -1,8 +1,12 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QLocalSocket>
 
 namespace dockyard {
+
+// Removes every complete line from buffer and returns the ones that are JSON objects.
+QList<QJsonObject> takeJsonLines(QByteArray &buffer);
 
 // One streaming GET over the Docker socket that hands over body bytes as they arrive.
 class HttpStream : public QObject

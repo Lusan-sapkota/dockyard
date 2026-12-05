@@ -1,8 +1,23 @@
 #include "httpstream.h"
 
+#include <QJsonDocument>
+
 #include "httpresponse.h"
 
 namespace dockyard {
+
+QList<QJsonObject> takeJsonLines(QByteArray &buffer)
+{
+    QList<QJsonObject> objects;
+    int newline;
+    while ((newline = buffer.indexOf('\n')) >= 0) {
+        const QJsonDocument doc = QJsonDocument::fromJson(buffer.left(newline));
+        buffer.remove(0, newline + 1);
+        if (doc.isObject())
+            objects.append(doc.object());
+    }
+    return objects;
+}
 
 HttpStream::HttpStream(QString socketPath, QObject *parent)
     : QObject(parent), m_socketPath(std::move(socketPath))

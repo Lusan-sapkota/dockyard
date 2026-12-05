@@ -1,6 +1,5 @@
 #include "eventstream.h"
 
-#include <QJsonDocument>
 #include <QUrl>
 
 namespace dockyard {
@@ -31,13 +30,8 @@ void EventStream::start()
 void EventStream::readLines(const QByteArray &bytes)
 {
     m_payload.append(bytes);
-    int newline;
-    while ((newline = m_payload.indexOf('\n')) >= 0) {
-        const QJsonDocument doc = QJsonDocument::fromJson(m_payload.left(newline));
-        m_payload.remove(0, newline + 1);
-        if (doc.isObject())
-            emit event(doc.object());
-    }
+    for (const QJsonObject &object : takeJsonLines(m_payload))
+        emit event(object);
 }
 
 void EventStream::closed()

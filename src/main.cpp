@@ -63,6 +63,7 @@ int main(int argc, char *argv[])
     context->setContextProperty("daemonControl", &daemon);
     context->setContextProperty("inspector", &inspector);
     context->setContextProperty("logFeed", inspector.logFeed());
+    context->setContextProperty("statsFeed", inspector.statsFeed());
     context->setContextProperty("tray", &tray);
 
     const auto refreshAll = [&] {

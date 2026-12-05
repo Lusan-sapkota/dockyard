@@ -2,7 +2,7 @@ add_subdirectory(core)
 add_subdirectory(ui)
 
 qt_add_executable(dockyard main.cpp)
-set(QML_SOURCES AppButton AppMenuBar AppComboBox AppScrollBar AppSwitch AppToolTip ComposeActions ComposeConfirm ComposeEditor ConfirmDialog ContainerActions CopyButton DetailsPage LineView OutputView SegmentedControl SettingRow SettingsSection Badge Card EmptyState IconImage PageHeader SearchInput Main Sidebar SidebarItem SettingsPage ContainersPage FilterBar ComposePage ResourcePage DaemonBanner Theme)
+set(QML_SOURCES AppButton AppMenuBar AppComboBox AppScrollBar AppSwitch AppToolTip ComposeActions ComposeConfirm ComposeEditor ConfirmDialog ContainerActions CopyButton DetailsPage LineView OutputView SegmentedControl Sparkline StatsCard SettingRow SettingsSection Badge Card EmptyState IconImage PageHeader SearchInput Main Sidebar SidebarItem SettingsPage ContainersPage FilterBar ComposePage ResourcePage DaemonBanner Theme)
 set(QML_FILES)
 foreach(name IN LISTS QML_SOURCES)
     set(file ${CMAKE_SOURCE_DIR}/qml/${name}.qml)
