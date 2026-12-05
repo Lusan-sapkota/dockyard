@@ -13,6 +13,7 @@ rm -rf "$build/AppDir"
 DESTDIR="$build/AppDir" cmake --install "$build"
 mkdir -p "$out"
 export APPIMAGE_EXTRACT_AND_RUN=1 QML_SOURCES_PATHS="$PWD/qml" PATH="$tools:$PATH"
-export LDAI_OUTPUT="$out/dockyard-$version-x86_64.AppImage" OUTPUT="$LDAI_OUTPUT"
+export LDAI_OUTPUT="$out/dockyard-$version-x86_64.AppImage"
+export OUTPUT="$LDAI_OUTPUT"
 linuxdeploy --appdir "$build/AppDir" --plugin qt --output appimage
 ls -l "$out"
