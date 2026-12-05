@@ -18,6 +18,7 @@
 #include "httpresponse.h"
 #include "resource.h"
 #include "stats.h"
+#include "terminal.h"
 
 using namespace dockyard;
 
@@ -190,6 +191,16 @@ private slots:
         QCOMPARE(volumes.names, QStringList{"0123456789ab"});
         QCOMPARE(volumes.bytes, 70);
         QVERIFY(!isPrunable("networks"));
+    }
+
+    void buildsTerminalCommands()
+    {
+        const QStringList exec = execShellCommand("abc");
+        QCOMPARE(exec.mid(0, 4), QStringList({"docker", "exec", "-it", "abc"}));
+        QCOMPARE(terminalCommand({"konsole"}, {"docker", "ps"}), QStringList({"konsole", "-e", "docker", "ps"}));
+        QCOMPARE(terminalCommand({"/usr/bin/gnome-terminal"}, {"docker"}), QStringList({"/usr/bin/gnome-terminal", "--", "docker"}));
+        QCOMPARE(terminalCommand({"alacritty", "--class", "x"}, {"docker"}), QStringList({"alacritty", "--class", "x", "-e", "docker"}));
+        QCOMPARE(terminalCommand({}, {"docker"}), QStringList());
     }
 
     void parsesResourceRows()

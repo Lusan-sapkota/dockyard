@@ -40,4 +40,5 @@ RowLayout {
     AppButton { text: "Remove"; iconName: "trash"; variant: "danger"; enabled: !inspector.acting; onClicked: root.ask("remove") }
     Label { visible: inspector.acting; text: "Working..."; color: Theme.muted }
     Item { Layout.fillWidth: true }
+    AppButton { visible: root.status === "running"; text: "Open terminal"; iconName: "terminal"; onClicked: inspector.openTerminal() }
 }

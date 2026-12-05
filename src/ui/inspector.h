@@ -47,6 +47,7 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void copyText(const QString &text) const;
     Q_INVOKABLE void act(const QString &action);
+    Q_INVOKABLE void openTerminal();
     Q_INVOKABLE void saveComposeFile(const QString &text);
     Q_INVOKABLE void checkComposeFile(const QString &text);
     Q_INVOKABLE QString quickCheck(const QString &text) const { return dockyard::quickComposeCheck(text); }

@@ -6,9 +6,11 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonDocument>
+#include <QProcess>
 
 #include "composeproject.h"
 #include "details.h"
+#include "terminal.h"
 
 Inspector::Inspector(QObject *parent) : QObject(parent)
 {
@@ -169,6 +171,18 @@ void Inspector::act(const QString &action)
     m_error.clear();
     m_client.act(m_id, action);
     emit changed();
+}
+
+void Inspector::openTerminal()
+{
+    if (m_kind != "container")
+        return;
+    QStringList command = dockyard::terminalCommand(dockyard::findTerminal(), dockyard::execShellCommand(m_id));
+    if (command.isEmpty())
+        return setError(QStringLiteral("No terminal was found. Set $TERMINAL or install konsole, gnome-terminal or xterm."));
+    const QString program = command.takeFirst();
+    if (!QProcess::startDetached(program, command))
+        setError(QStringLiteral("Could not start %1.").arg(program));
 }
 
 void Inspector::setError(const QString &message)
