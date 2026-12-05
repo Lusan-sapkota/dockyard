@@ -2,6 +2,7 @@
 #include <QLocalSocket>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QRandomGenerator>
 #include <QtTest>
 
 #include "appsettings.h"
@@ -13,6 +14,7 @@
 #include "eventstream.h"
 #include "logdemuxer.h"
 #include "filtermodel.h"
+#include "linemodel.h"
 #include "notifier.h"
 #include <QStandardItemModel>
 #include "projectregistry.h"
@@ -203,6 +205,99 @@ private slots:
         QCOMPARE(terminalCommand({"/usr/bin/gnome-terminal"}, {"docker"}), QStringList({"/usr/bin/gnome-terminal", "--", "docker"}));
         QCOMPARE(terminalCommand({"alacritty", "--class", "x"}, {"docker"}), QStringList({"alacritty", "--class", "x", "-e", "docker"}));
         QCOMPARE(terminalCommand({}, {"docker"}), QStringList());
+    }
+
+    void demuxesRandomSplits()
+    {
+        QRandomGenerator random(42);
+        const QStringList samples = {"plain", "ünïcödé ✓ 日本語", "", "tab\tand spaces  ", "crlf\r", QString(5000, 'x')};
+        for (int round = 0; round < 200; ++round) {
+            QStringList expected;
+            QByteArray text;
+            for (int i = 0; i < 20; ++i) {
+                const QString line = QString::number(i) + samples[random.bounded(int(samples.size()))];
+                expected.append(line.endsWith('\r') ? line.chopped(1) : line);
+                text += line.toUtf8() + '\n';
+            }
+            QByteArray framed;
+            for (int pos = 0; pos < text.size();) {
+                const int size = 1 + random.bounded(300);
+                const QByteArray part = text.mid(pos, size);
+                const quint32 n = part.size();
+                framed += QByteArray(1, char(1 + random.bounded(2))) + QByteArray(3, 0)
+                    + char(n >> 24) + char(n >> 16) + char(n >> 8) + char(n) + part;
+                pos += size;
+            }
+            LogDemuxer demux;
+            QStringList lines;
+            for (int pos = 0; pos < framed.size();) {
+                const int size = 1 + random.bounded(64);
+                lines += demux.feed(framed.mid(pos, size));
+                pos += size;
+            }
+            lines += demux.flush();
+            QCOMPARE(lines, expected);
+        }
+    }
+
+    void streamsChunkedEventsInTinyWrites()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("docker.sock");
+        QLocalServer server;
+        QVERIFY(server.listen(path));
+        QByteArray body = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+        for (int i = 0; i < 300; ++i) {
+            const QByteArray event = "{\"Type\":\"container\",\"Action\":\"start\",\"n\":" + QByteArray::number(i) + ",\"s\":\"ü\\r\\n\"}\n";
+            body += QByteArray::number(event.size(), 16) + "\r\n" + event + "\r\n";
+        }
+        connect(&server, &QLocalServer::newConnection, this, [&] {
+            QLocalSocket *client = server.nextPendingConnection();
+            auto *timer = new QTimer(client);
+            auto pos = std::make_shared<int>(0);
+            auto random = std::make_shared<QRandomGenerator>(7);
+            connect(timer, &QTimer::timeout, client, [client, timer, pos, random, body] {
+                const int size = 1 + random->bounded(40);
+                client->write(body.mid(*pos, size));
+                client->flush();
+                *pos += size;
+                if (*pos >= body.size())
+                    timer->stop();
+            });
+            connect(client, &QLocalSocket::readyRead, client, [client, timer] { client->readAll(); timer->start(0); });
+        });
+
+        EventStream stream(path);
+        QList<int> seen;
+        connect(&stream, &EventStream::event, this, [&](const QJsonObject &e) { seen.append(e["n"].toInt()); });
+        stream.start();
+        QTRY_COMPARE_WITH_TIMEOUT(seen.size(), 300, 10000);
+        for (int i = 0; i < 300; ++i)
+            QCOMPARE(seen[i], i);
+    }
+
+    void filtersAndTrimsLines()
+    {
+        LineModel model;
+        QSignalSpy removed(&model, &QAbstractItemModel::rowsRemoved);
+        model.setLines({"info start", "ERROR one", "info two"});
+        QCOMPARE(model.rowCount(), 3);
+        model.setFilter("error");
+        QCOMPARE(model.joined(), QString("ERROR one"));
+        model.setFilter("Error");
+        QCOMPARE(model.rowCount(), 0);
+        model.setFilter("err(");
+        QCOMPARE(model.rowCount(), 0);
+        model.setFilter("error");
+        model.append({"error three", "info four"}, 2);
+        QCOMPARE(model.total(), 3);
+        QCOMPARE(model.joined(), QString("error three"));
+        QCOMPARE(removed.size(), 1);
+        model.append({"ERROR five"}, 10);
+        QCOMPARE(model.total(), 1);
+        QCOMPARE(model.joined(), QString("ERROR five"));
+        model.setFilter("");
+        QCOMPARE(model.rowCount(), 1);
     }
 
     void linksVolumesToComposeProjects()

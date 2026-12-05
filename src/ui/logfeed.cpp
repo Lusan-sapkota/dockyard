@@ -7,6 +7,11 @@
 
 // Very long logs make the view slow, so only the newest megabyte of text is kept.
 static const qsizetype kMaxChars = 1024 * 1024;
+// Far more lines per batch than anyone can read, so following skips ahead instead of working flat out.
+static const qsizetype kBatchLines = 10000;
+static const int kSkipTail = 1000;
+// A flood redraws the list less often, since nobody reads thousands of lines a second.
+static const qsizetype kBusyLines = 500;
 
 LogFeed::LogFeed(QString socketPath, QObject *parent) : QObject(parent), m_http(std::move(socketPath))
 {
@@ -14,6 +19,10 @@ LogFeed::LogFeed(QString socketPath, QObject *parent) : QObject(parent), m_http(
     connect(&m_http, &dockyard::HttpStream::failed, this, &LogFeed::failed);
     connect(&m_http, &dockyard::HttpStream::closed, this, &LogFeed::finish);
     connect(&m_compose, &dockyard::ComposeRunner::output, this, &LogFeed::appendCompose);
+    // A busy container sends many small reads, so new lines go to the view in batches.
+    m_batch.setSingleShot(true);
+    m_batch.setInterval(250);
+    connect(&m_batch, &QTimer::timeout, this, &LogFeed::flush);
     connect(&m_compose, &dockyard::ComposeRunner::finished, this, [this] {
         if (!m_stopping)
             finish();
@@ -98,6 +107,7 @@ void LogFeed::start(int tail, qint64 startedNanos)
 
 void LogFeed::stop()
 {
+    flush();
     m_stopping = true;
     m_http.close();
     m_compose.stop();
@@ -106,16 +116,46 @@ void LogFeed::stop()
 
 void LogFeed::append(const QStringList &lines)
 {
-    if (lines.isEmpty())
+    if (m_skipping)
         return;
+    m_pending += lines;
+    if (m_following && m_pending.size() >= kBatchLines) {
+        m_skipping = true;
+        m_http.close();
+    }
+    if (!m_pending.isEmpty() && !m_batch.isActive())
+        m_batch.start();
+}
+
+void LogFeed::skipAhead()
+{
+    m_skipping = false;
+    stop();
+    append({QStringLiteral("Dockyard skipped lines here because the container logs faster than they can be shown.")});
+    start(kSkipTail);
+}
+
+void LogFeed::flush()
+{
+    m_batch.stop();
+    if (m_pending.isEmpty())
+        return;
+    QStringList lines = std::exchange(m_pending, {});
+    const qsizetype before = m_lines.size();
     m_lines += lines;
-    for (const QString &line : lines)
+    for (const QString &line : std::as_const(lines))
         m_chars += line.size();
-    int dropped = 0;
+    qsizetype dropped = 0;
     while (m_chars > kMaxChars && dropped < m_lines.size())
         m_chars -= m_lines.at(dropped++).size();
     m_lines.remove(0, dropped);
-    emit appended(lines, dropped);
+    // Under a flood most of a batch is over the cap already, so the view only gets what it keeps.
+    if (dropped > before)
+        lines.remove(0, dropped - before);
+    emit appended(lines, int(qMin(dropped, before)));
+    m_batch.setInterval(lines.size() >= kBusyLines ? 1000 : 250);
+    if (m_skipping)
+        skipAhead();
 }
 
 void LogFeed::appendCompose(const QString &text)
@@ -130,6 +170,7 @@ void LogFeed::finish()
     append(m_demux.flush());
     if (!m_partial.isEmpty())
         append({std::exchange(m_partial, QString())});
+    flush();
     if (m_lines.isEmpty() && !m_following)
         append({QStringLiteral("No log output yet.")});
 }

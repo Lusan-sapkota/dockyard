@@ -10,13 +10,14 @@ namespace dockyard {
 QList<QJsonObject> takeJsonLines(QByteArray &buffer)
 {
     QList<QJsonObject> objects;
-    int newline;
-    while ((newline = buffer.indexOf('\n')) >= 0) {
-        const QJsonDocument doc = QJsonDocument::fromJson(buffer.left(newline));
-        buffer.remove(0, newline + 1);
+    qsizetype start = 0, newline;
+    while ((newline = buffer.indexOf('\n', start)) >= 0) {
+        const QJsonDocument doc = QJsonDocument::fromJson(buffer.sliced(start, newline - start));
+        start = newline + 1;
         if (doc.isObject())
             objects.append(doc.object());
     }
+    buffer.remove(0, start);
     return objects;
 }
 
@@ -89,17 +90,22 @@ bool HttpStream::readHeader()
 void HttpStream::readChunks()
 {
     QByteArray payload;
+    qsizetype pos = 0;
     while (true) {
-        const int eol = m_buffer.indexOf("\r\n");
+        const qsizetype eol = m_buffer.indexOf("\r\n", pos);
         if (eol < 0)
             break;
-        const int size = m_buffer.left(eol).split(';').first().toInt(nullptr, 16);
-        const int end = eol + 2 + size + 2;
-        if (m_buffer.size() < end)
+        QByteArrayView sizeLine = QByteArrayView(m_buffer).sliced(pos, eol - pos);
+        if (const qsizetype semicolon = sizeLine.indexOf(';'); semicolon >= 0)
+            sizeLine.truncate(semicolon);
+        const qsizetype size = sizeLine.toLongLong(nullptr, 16);
+        const qsizetype end = eol + 2 + size + 2;
+        if (size < 0 || m_buffer.size() < end)
             break;
-        payload.append(m_buffer.mid(eol + 2, size));
-        m_buffer.remove(0, end);
+        payload.append(m_buffer.constData() + eol + 2, size);
+        pos = end;
     }
+    m_buffer.remove(0, pos);
     if (!payload.isEmpty())
         emit data(payload);
 }

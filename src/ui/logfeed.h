@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QStringList>
+#include <QTimer>
 
 #include "composerunner.h"
 #include "dockerclient.h"
@@ -44,6 +45,8 @@ private:
     void start(int tail, qint64 startedNanos = 0);
     void stop();
     void append(const QStringList &lines);
+    void flush();
+    void skipAhead();
     void appendCompose(const QString &text);
     void finish();
 
@@ -54,9 +57,12 @@ private:
     QString m_kind;
     QString m_id;
     QStringList m_lines;
+    QStringList m_pending;
+    QTimer m_batch;
     qsizetype m_chars = 0;
     bool m_following = false;
     bool m_stopping = false;
+    bool m_skipping = false;
     int m_since = 0;
     int m_tail = 1000;
 };

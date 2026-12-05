@@ -14,6 +14,7 @@
 #include "filtermodel.h"
 #include "iconprovider.h"
 #include "inspector.h"
+#include "linemodel.h"
 #include "liveupdates.h"
 #include "notifier.h"
 #include "resourcemodel.h"
@@ -52,6 +53,7 @@ int main(int argc, char *argv[])
     });
 
     qmlRegisterType<FilterModel>("Dockyard.Ui", 1, 0, "FilterModel");
+    qmlRegisterType<LineModel>("Dockyard.Ui", 1, 0, "LineModel");
 
     QQmlApplicationEngine engine;
     engine.addImageProvider("icons", new IconProvider);

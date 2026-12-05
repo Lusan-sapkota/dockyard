@@ -151,7 +151,7 @@ Page {
 
             LineView {
                 id: logView
-                lines: logFeed.lines
+                feed: logFeed
                 levels: true
                 follow: true
                 accessibleName: "container logs"
@@ -167,10 +167,6 @@ Page {
                     text: "Follow"
                     checked: logFeed.following
                     onToggled: logFeed.following = checked
-                }
-                Connections {
-                    target: logFeed
-                    function onAppended(lines, dropped) { logView.append(lines, dropped) }
                 }
             }
             LineView { id: inspectView; lines: inspector.rawLines; accessibleName: "inspect data" }

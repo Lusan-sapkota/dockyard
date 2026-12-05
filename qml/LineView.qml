@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Dockyard.Ui
 
 ColumnLayout {
     id: root
@@ -15,33 +16,18 @@ ColumnLayout {
 
     readonly property bool searching: search.activeFocus
     readonly property var pattern: matcher(search.text)
-    // Every line, including appended ones, while rows holds only the matching ones.
-    property var all: []
+    // A LogFeed to follow, used instead of lines.
+    property alias feed: rows.feed
+    readonly property int total: rows.total
     property bool stick: true
 
-    function matches(line) { return search.text === "" || pattern.test(line) }
-    function rowsOf(list) { return list.filter(matches).map(line => ({ line: line })) }
+    onLinesChanged: if (!feed) rows.setLines(lines)
 
-    function rebuild() {
-        all = lines.slice()
-        rows.clear()
-        rows.append(rowsOf(all))
-        stick = true
+    LineModel {
+        id: rows
+        filter: search.text
+        onReplaced: root.stick = true
     }
-
-    // Adds new lines without rebuilding the list, after dropping the oldest ones.
-    function append(newLines, dropped) {
-        const combined = all.concat(newLines)
-        const removed = combined.slice(0, dropped).filter(matches).length
-        all = combined.slice(dropped)
-        rows.append(rowsOf(newLines))
-        if (removed > 0)
-            rows.remove(0, removed)
-    }
-
-    onLinesChanged: rebuild()
-
-    ListModel { id: rows }
 
     function focusSearch() {
         search.forceActiveFocus()
@@ -97,11 +83,10 @@ ColumnLayout {
             placeholderText: "Filter lines, regex works"
             Accessible.name: "Filter " + root.accessibleName
             Keys.onEscapePressed: text !== "" ? clear() : list.forceActiveFocus()
-            onTextChanged: root.rebuild()
         }
         Label {
             visible: search.text !== ""
-            text: list.count + " of " + root.all.length + " lines"
+            text: list.count + " of " + rows.total + " lines"
             color: Theme.muted
         }
         RowLayout {
@@ -130,26 +115,31 @@ ColumnLayout {
             ScrollBar.vertical: AppScrollBar { id: scrollBar }
             // Scrolling up stops the jump to new lines until the view is back at the end.
             onContentYChanged: if (moving || scrollBar.pressed) root.stick = atYEnd
-            onCountChanged: if (root.follow && root.stick && search.text === "") positionViewAtEnd()
+            // Moving a hidden list still builds rows, so it only follows the end while shown.
+            function keepAtEnd() { if (root.follow && root.stick && search.text === "" && visible) positionViewAtEnd() }
+            onCountChanged: keepAtEnd()
+            onVisibleChanged: keepAtEnd()
 
             delegate: Rectangle {
+                id: row
+
                 required property string line
                 required property int index
+                readonly property bool marked: search.text !== ""
 
                 width: ListView.view.width
-                height: lineText.implicitHeight
+                height: label.implicitHeight
                 color: index % 2 ? Qt.alpha(Theme.text, 0.035) : "transparent"
-                ListView.onReused: lineText.deselect()
+                ListView.onReused: if (editor.item) editor.item.deselect()
 
-                TextEdit {
-                    id: lineText
-                    width: parent.width
-                    text: search.text === "" ? line : root.highlighted(line)
+                component LineText: TextEdit {
+                    width: row.width
+                    text: row.marked ? root.highlighted(row.line) : row.line
+                    textFormat: row.marked ? TextEdit.RichText : TextEdit.PlainText
                     readOnly: true
                     selectByMouse: true
-                    textFormat: search.text === "" ? TextEdit.PlainText : TextEdit.RichText
                     wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                    color: root.lineColor(line)
+                    color: root.lineColor(row.line)
                     selectionColor: Qt.alpha(Theme.accent, 0.35)
                     selectedTextColor: Theme.text
                     font.family: "monospace"
@@ -158,6 +148,30 @@ ColumnLayout {
                     bottomPadding: 4
                     leftPadding: Theme.spacing
                     rightPadding: Theme.spacing + 44
+                }
+
+                Text {
+                    id: label
+                    width: row.width
+                    opacity: editor.item ? 0 : 1
+                    text: row.marked ? root.highlighted(row.line) : row.line
+                    textFormat: row.marked ? Text.RichText : Text.PlainText
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    color: root.lineColor(row.line)
+                    font.family: "monospace"
+                    font.pixelSize: Theme.captionSize
+                    topPadding: 4
+                    bottomPadding: 4
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing + 44
+                }
+
+                // A TextEdit per row is heavy with long logs, so only the row under the pointer can be selected.
+                HoverHandler { id: hover }
+                Loader {
+                    id: editor
+                    active: hover.hovered || (item !== null && item.selectedText !== "")
+                    sourceComponent: LineText {}
                 }
             }
         }
@@ -175,7 +189,7 @@ ColumnLayout {
             anchors.margins: 8
             visible: list.count > 0
             label: search.text === "" ? "Copy all" : "Copy matching lines"
-            onClicked: inspector.copyText(root.all.filter(root.matches).join("\n"))
+            onClicked: inspector.copyText(rows.joined())
         }
     }
 }
