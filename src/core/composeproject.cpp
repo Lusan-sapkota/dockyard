@@ -16,6 +16,13 @@ QString projectName(const QString &path)
     return parts.mid(first).join('/');
 }
 
+QString defaultComposeName(const QString &path)
+{
+    QString name = QDir(path).dirName().toLower();
+    name.removeIf([](QChar c) { return !(c.isDigit() || (c >= 'a' && c <= 'z') || c == '_' || c == '-'); });
+    return name;
+}
+
 QString findComposeFile(const QString &dir)
 {
     for (const char *name : {"compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml"}) {

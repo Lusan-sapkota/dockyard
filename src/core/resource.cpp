@@ -22,7 +22,8 @@ static Row imageRow(const QJsonObject &o)
 
 static Row volumeRow(const QJsonObject &o)
 {
-    return {o["Name"].toString(), o["Mountpoint"].toString(), o["Driver"].toString(), o["Name"].toString()};
+    return {o["Name"].toString(), o["Mountpoint"].toString(), o["Driver"].toString(), o["Name"].toString(),
+            o["Labels"].toObject()["com.docker.compose.project"].toString()};
 }
 
 static Row networkRow(const QJsonObject &o)

@@ -19,6 +19,8 @@ struct ComposeProject {
 
 QString findComposeFile(const QString &dir);
 QString projectName(const QString &path);
+// The name docker compose gives a project in path when the file sets none: the folder name, lowercased, other characters dropped.
+QString defaultComposeName(const QString &path);
 QStringList scanForComposeProjects(const QString &root, int maxDepth);
 QList<ComposeProject> buildProjects(const QStringList &registered, const QStringList &scanned,
                                     const QStringList &hidden, const QList<Container> &containers);

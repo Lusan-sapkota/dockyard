@@ -159,6 +159,20 @@ QVariantMap ComposeModel::projectAt(const QString &path) const
     return {{"row", -1}};
 }
 
+QVariantMap ComposeModel::projectNamed(const QString &composeName) const
+{
+    QString path;
+    for (const dockyard::Container &c : m_containers) {
+        if (c.composeProject == composeName && !c.composeDir.isEmpty())
+            path = c.composeDir;
+    }
+    for (const ComposeProject &p : m_projects) {
+        if (path.isEmpty() ? dockyard::defaultComposeName(p.path) == composeName : p.path == path)
+            return {{"path", p.path}, {"name", p.name}};
+    }
+    return {};
+}
+
 void ComposeModel::run(int row, const QStringList &args)
 {
     if (busy() || row < 0 || row >= m_projects.size())

@@ -13,6 +13,8 @@ struct Row {
     QString subtitle;
     QString detail;
     QString id;
+    // The compose project a volume belongs to, from its com.docker.compose.project label.
+    QString project = {};
 };
 
 QString resourcePath(Resource kind);

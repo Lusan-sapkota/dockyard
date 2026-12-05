@@ -70,6 +70,12 @@ Page {
                         Label { Layout.fillWidth: true; text: title; font.bold: true; elide: Text.ElideRight }
                         Label { Layout.fillWidth: true; text: subtitle; color: Theme.muted; font.pixelSize: Theme.captionSize; elide: Text.ElideMiddle }
                     }
+                    Badge {
+                        visible: composeProject !== ""
+                        text: composeProject
+                        tone: Theme.info
+                        Accessible.name: "Compose project " + composeProject
+                    }
                     Label {
                         Layout.preferredWidth: 150
                         text: detail

@@ -41,6 +41,8 @@ public:
     // name is restart, stop or kill.
     Q_INVOKABLE void action(int row, const QString &name);
     Q_INVOKABLE QVariantMap projectAt(const QString &path) const;
+    // Finds a project by the name docker compose gives it, for volume and network labels.
+    Q_INVOKABLE QVariantMap projectNamed(const QString &composeName) const;
 
 signals:
     void busyChanged();

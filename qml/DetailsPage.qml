@@ -93,6 +93,14 @@ Page {
 
                     ComposeActions { Layout.fillWidth: true; visible: inspector.kind === "compose" }
                     ContainerActions { id: containerActions; Layout.fillWidth: true; visible: inspector.kind === "container" && inspector.facts.length > 0 }
+                    AppButton {
+                        readonly property string composeName: (inspector.facts.find(f => f.label === "Compose project") || {}).value || ""
+                        readonly property var project: composeName !== "" ? composeModel.projectNamed(composeName) : ({})
+                        visible: inspector.kind === "volume" && project.path !== undefined
+                        text: "Open " + project.name
+                        iconName: "compose"
+                        onClicked: inspector.open("compose", project.path, project.name)
+                    }
                     StatsCard { Layout.fillWidth: true; visible: inspector.kind === "container" && containerActions.status === "running" && statsFeed.ready }
 
                     Card {

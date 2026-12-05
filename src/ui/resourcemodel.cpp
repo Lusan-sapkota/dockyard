@@ -23,13 +23,14 @@ QVariant ResourceModel::data(const QModelIndex &index, int role) const
     case SubtitleRole: return row.subtitle;
     case DetailRole: return row.detail;
     case IdRole: return row.id;
+    case ProjectRole: return row.project;
     }
     return {};
 }
 
 QHash<int, QByteArray> ResourceModel::roleNames() const
 {
-    return {{TitleRole, "title"}, {SubtitleRole, "subtitle"}, {DetailRole, "detail"}, {IdRole, "itemId"}};
+    return {{TitleRole, "title"}, {SubtitleRole, "subtitle"}, {DetailRole, "detail"}, {IdRole, "itemId"}, {ProjectRole, "composeProject"}};
 }
 
 void ResourceModel::refresh()

@@ -203,6 +203,16 @@ private slots:
         QCOMPARE(terminalCommand({}, {"docker"}), QStringList());
     }
 
+    void linksVolumesToComposeProjects()
+    {
+        const auto volumes = parseRows(Resource::Volumes, R"({"Volumes":[{"Name":"web_data","Labels":{"com.docker.compose.project":"web"}},{"Name":"loose"}]})");
+        QCOMPARE(volumes[0].project, QString("web"));
+        QVERIFY(volumes[1].project.isEmpty());
+        QCOMPARE(defaultComposeName("/home/me/My App.v2"), QString("myappv2"));
+        const auto containers = parseContainers(R"([{"Id":"abc","Names":["/web-db-1"],"Labels":{"com.docker.compose.project":"web","com.docker.compose.project.working_dir":"/srv/web"}}])");
+        QCOMPARE(containers[0].composeProject, QString("web"));
+    }
+
     void parsesResourceRows()
     {
         const auto images = parseRows(Resource::Images, R"([{"Id":"sha256:abcdef1234567890","RepoTags":["nginx:latest"],"Size":1000}])");
