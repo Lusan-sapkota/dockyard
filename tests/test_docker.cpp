@@ -4,7 +4,11 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "composeproject.h"
 #include "dockerclient.h"
+#include "filtermodel.h"
+#include <QStandardItemModel>
+#include "projectregistry.h"
 #include "httpresponse.h"
 #include "resource.h"
 
@@ -67,6 +71,85 @@ private slots:
         QCOMPARE(volumes[0].detail, QString("local"));
         const auto networks = parseRows(Resource::Networks, R"([{"Name":"bridge","Id":"1234567890abcdef","Driver":"bridge","Scope":"local"}])");
         QCOMPARE(networks[0].detail, QString("bridge / local"));
+    }
+
+    void buildsProjectsFromLabelsAndRegistry()
+    {
+        QList<Container> containers = {{"a", "web", "nginx", "running", "Up", "/srv/shop"},
+                                       {"b", "db", "pg", "exited", "Exited", "/srv/shop"},
+                                       {"c", "solo", "x", "exited", "Exited", ""}};
+        const auto projects = buildProjects({"/srv/blog"}, {"/srv/old"}, containers);
+        QCOMPARE(projects.size(), 3);
+        QCOMPARE(projects[0].name, QString("blog"));
+        QVERIFY(projects[0].registered && projects[0].total == 0);
+        QCOMPARE(projects[1].name, QString("old"));
+        QVERIFY(!projects[1].registered);
+        QCOMPARE(projects[2].name, QString("shop"));
+        QCOMPARE(projects[2].running, 1);
+        QCOMPARE(projects[2].total, 2);
+    }
+
+    void registryPersistsAndDedupes()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath("cfg/projects.json");
+        {
+            ProjectRegistry registry(file);
+            QVERIFY(registry.add("/srv/a"));
+            QVERIFY(!registry.add("/srv/a"));
+            QVERIFY(registry.add("/srv/b"));
+            registry.remove("/srv/b");
+        }
+        QCOMPARE(ProjectRegistry(file).paths(), QStringList{"/srv/a"});
+    }
+
+    void scansForComposeFilesAndSkipsNoise()
+    {
+        QTemporaryDir dir;
+        QDir root(dir.path());
+        root.mkpath("apps/jellyfin");
+        root.mkpath("apps/node_modules/pkg");
+        root.mkpath(".hidden/stack");
+        for (const char *p : {"apps/jellyfin/compose.yaml", "apps/node_modules/pkg/compose.yaml", ".hidden/stack/compose.yaml"})
+            QFile(root.filePath(p)).open(QIODevice::WriteOnly);
+        QCOMPARE(scanForComposeProjects(dir.path(), 4), QStringList{root.filePath("apps/jellyfin")});
+        QVERIFY(scanForComposeProjects(dir.path(), 1).isEmpty());
+    }
+
+    void namesProjectsByDistinctiveFolder()
+    {
+        QCOMPARE(projectName("/home/u/Documents/jellyfin"), QString("jellyfin"));
+        QCOMPARE(projectName("/home/u/Documents/synaxis/deploy/dev"), QString("synaxis/deploy/dev"));
+        QCOMPARE(projectName("/home/u/Documents/metis/localhost"), QString("metis/localhost"));
+    }
+
+    void findsComposeFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(findComposeFile(dir.path()).isEmpty());
+        QFile(dir.filePath("docker-compose.yml")).open(QIODevice::WriteOnly);
+        QCOMPARE(findComposeFile(dir.path()), QString("docker-compose.yml"));
+    }
+
+    void filtersBySearchAndState()
+    {
+        QStandardItemModel source;
+        source.setItemRoleNames({{Qt::UserRole + 1, "name"}, {Qt::UserRole + 2, "containerState"}});
+        for (auto [name, state] : {std::pair{"web", "running"}, {"db", "exited"}, {"Webhook", "exited"}}) {
+            auto *item = new QStandardItem;
+            item->setData(name, Qt::UserRole + 1);
+            item->setData(state, Qt::UserRole + 2);
+            source.appendRow(item);
+        }
+        FilterModel filter;
+        filter.setSourceModel(&source);
+        filter.setStateRole("containerState");
+        QCOMPARE(filter.rowCount(), 3);
+        filter.setText("WEB");
+        QCOMPARE(filter.rowCount(), 2);
+        filter.setStates({"exited"});
+        QCOMPARE(filter.rowCount(), 1);
+        QCOMPARE(filter.sourceRow(0), 2);
     }
 
     void reportsMissingDaemon()

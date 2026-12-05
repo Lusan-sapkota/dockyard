@@ -12,6 +12,7 @@ struct Container {
     QString image;
     QString state;
     QString status;
+    QString composeDir;
 };
 
 QList<Container> parseContainers(const QByteArray &json);

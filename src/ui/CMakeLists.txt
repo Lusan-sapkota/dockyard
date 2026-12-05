@@ -1,3 +1,3 @@
-add_library(dockyard_ui STATIC containermodel.cpp resourcemodel.cpp)
+add_library(dockyard_ui STATIC composemodel.cpp containermodel.cpp filtermodel.cpp resourcemodel.cpp)
 target_include_directories(dockyard_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(dockyard_ui PUBLIC dockyard_core Qt6::Core)
+target_link_libraries(dockyard_ui PUBLIC dockyard_core Qt6::Core Qt6::Concurrent)

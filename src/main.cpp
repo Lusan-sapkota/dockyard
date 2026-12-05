@@ -2,11 +2,14 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QtQml>
 #include <QQuickStyle>
 
 #include "appinfo.h"
+#include "composemodel.h"
 #include "containermodel.h"
 #include "daemoncontrol.h"
+#include "filtermodel.h"
 #include "resourcemodel.h"
 
 int main(int argc, char *argv[])
@@ -21,15 +24,19 @@ int main(int argc, char *argv[])
     QQuickStyle::setStyle("Fusion");
 
     ContainerModel containers;
+    ComposeModel compose;
     ResourceModel images(dockyard::Resource::Images);
     ResourceModel volumes(dockyard::Resource::Volumes);
     ResourceModel networks(dockyard::Resource::Networks);
     dockyard::DaemonControl daemon;
 
+    qmlRegisterType<FilterModel>("Dockyard.Ui", 1, 0, "FilterModel");
+
     QQmlApplicationEngine engine;
     QQmlContext *context = engine.rootContext();
     context->setContextProperty("appDescription", dockyard::appDescription());
     context->setContextProperty("containerModel", &containers);
+    context->setContextProperty("composeModel", &compose);
     context->setContextProperty("imageModel", &images);
     context->setContextProperty("volumeModel", &volumes);
     context->setContextProperty("networkModel", &networks);
@@ -37,6 +44,7 @@ int main(int argc, char *argv[])
 
     QObject::connect(&daemon, &dockyard::DaemonControl::succeeded, &app, [&] {
         containers.refresh();
+        compose.refresh();
         images.refresh();
         volumes.refresh();
         networks.refresh();

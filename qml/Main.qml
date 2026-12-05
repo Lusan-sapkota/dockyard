@@ -56,10 +56,10 @@ ApplicationWindow {
                 Layout.fillHeight: true
 
                 ContainersPage {}
-                PagePlaceholder { heading: "Compose"; hint: "Projects from any folder" }
-                ResourcePage { source: imageModel; emptyText: "No images" }
-                ResourcePage { source: volumeModel; emptyText: "No volumes" }
-                ResourcePage { source: networkModel; emptyText: "No networks" }
+                ComposePage {}
+                ResourcePage { source: imageModel; noun: "images" }
+                ResourcePage { source: volumeModel; noun: "volumes" }
+                ResourcePage { source: networkModel; noun: "networks" }
                 PagePlaceholder { heading: "Settings"; hint: "Theme, tray and notifications" }
             }
         }
