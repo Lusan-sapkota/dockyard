@@ -13,7 +13,7 @@ class Inspector : public QObject
     Q_PROPERTY(QString kind READ kind NOTIFY changed)
     Q_PROPERTY(QString title READ title NOTIFY changed)
     Q_PROPERTY(QVariantList facts READ facts NOTIFY changed)
-    Q_PROPERTY(QString raw READ raw NOTIFY changed)
+    Q_PROPERTY(QStringList rawLines READ rawLines NOTIFY changed)
     Q_PROPERTY(QStringList logLines READ logLines NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
@@ -24,14 +24,15 @@ public:
     QString kind() const { return m_kind; }
     QString title() const { return m_title; }
     QVariantList facts() const { return m_facts; }
-    QString raw() const { return m_raw; }
+    QStringList rawLines() const { return m_raw.split('\n'); }
     QStringList logLines() const { return m_logLines; }
     QString error() const { return m_error; }
 
     Q_INVOKABLE void open(const QString &kind, const QString &id, const QString &title);
     Q_INVOKABLE void close();
     Q_INVOKABLE void refresh();
-    Q_INVOKABLE void copyLogs() const;
+    Q_INVOKABLE void copyText(const QString &text) const;
+    void setLogTail(int lines) { m_logTail = lines; }
 
 signals:
     void changed();
@@ -51,4 +52,5 @@ private:
     QStringList m_logLines;
     QString m_error;
     bool m_loading = false;
+    int m_logTail = 1000;
 };

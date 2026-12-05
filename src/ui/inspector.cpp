@@ -39,13 +39,13 @@ void Inspector::refresh()
     m_error.clear();
     m_client.inspect(m_kind, m_id);
     if (m_kind == "container")
-        m_client.logs(m_id);
+        m_client.logs(m_id, m_logTail);
     emit changed();
 }
 
-void Inspector::copyLogs() const
+void Inspector::copyText(const QString &text) const
 {
-    QGuiApplication::clipboard()->setText(m_logs);
+    QGuiApplication::clipboard()->setText(text);
 }
 
 void Inspector::setDetails(const QString &id, const QByteArray &json)
@@ -65,7 +65,7 @@ void Inspector::setLogs(const QString &id, const QString &text)
     if (id != m_id)
         return;
     // Very large text makes the TextArea slow, so only the newest part is shown.
-    m_logs = text.isEmpty() ? QStringLiteral("No log output yet.") : dockyard::keepTail(text, 256 * 1024);
+    m_logs = text.isEmpty() ? QStringLiteral("No log output yet.") : dockyard::keepTail(text, 1024 * 1024);
     m_logLines = m_logs.trimmed().split('\n');
     emit changed();
 }

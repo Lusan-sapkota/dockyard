@@ -7,32 +7,63 @@ class AppSettings : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
+    Q_PROPERTY(QString startPage READ startPage WRITE setStartPage NOTIFY startPageChanged)
     Q_PROPERTY(bool trayEnabled READ trayEnabled WRITE setTrayEnabled NOTIFY trayEnabledChanged)
+    Q_PROPERTY(bool closeToTray READ closeToTray WRITE setCloseToTray NOTIFY closeToTrayChanged)
     Q_PROPERTY(bool scanHome READ scanHome WRITE setScanHome NOTIFY scanHomeChanged)
+    Q_PROPERTY(bool confirmCompose READ confirmCompose WRITE setConfirmCompose NOTIFY confirmComposeChanged)
+    Q_PROPERTY(int logLines READ logLines WRITE setLogLines NOTIFY logLinesChanged)
     Q_PROPERTY(QString socketPath READ socketPath CONSTANT)
+    Q_PROPERTY(QString filePath READ filePath CONSTANT)
 public:
     explicit AppSettings(QString filePath = defaultFilePath(), QObject *parent = nullptr);
 
     static QString defaultFilePath();
     QString theme() const { return m_theme; }
+    QString startPage() const { return m_startPage; }
     bool trayEnabled() const { return m_trayEnabled; }
+    bool closeToTray() const { return m_closeToTray; }
     bool scanHome() const { return m_scanHome; }
+    bool confirmCompose() const { return m_confirmCompose; }
+    int logLines() const { return m_logLines; }
     QString socketPath() const;
+    QString filePath() const { return m_store.fileName(); }
 
     void setTheme(const QString &theme);
-    void setTrayEnabled(bool enabled);
-    void setScanHome(bool enabled);
+    void setStartPage(const QString &page) { store("startPage", m_startPage, page, &AppSettings::startPageChanged); }
+    void setTrayEnabled(bool on) { store("trayEnabled", m_trayEnabled, on, &AppSettings::trayEnabledChanged); }
+    void setCloseToTray(bool on) { store("closeToTray", m_closeToTray, on, &AppSettings::closeToTrayChanged); }
+    void setScanHome(bool on) { store("scanHome", m_scanHome, on, &AppSettings::scanHomeChanged); }
+    void setConfirmCompose(bool on) { store("confirmCompose", m_confirmCompose, on, &AppSettings::confirmComposeChanged); }
+    void setLogLines(int lines) { store("logLines", m_logLines, lines, &AppSettings::logLinesChanged); }
 
 signals:
     void themeChanged();
+    void startPageChanged();
     void trayEnabledChanged();
+    void closeToTrayChanged();
     void scanHomeChanged();
+    void confirmComposeChanged();
+    void logLinesChanged();
 
 private:
+    template <typename T>
+    void store(const char *key, T &member, const T &value, void (AppSettings::*changed)())
+    {
+        if (member == value)
+            return;
+        member = value;
+        m_store.setValue(key, value);
+        emit (this->*changed)();
+    }
     void applyTheme() const;
 
     QSettings m_store;
     QString m_theme;
+    QString m_startPage;
     bool m_trayEnabled;
+    bool m_closeToTray;
     bool m_scanHome;
+    bool m_confirmCompose;
+    int m_logLines;
 };

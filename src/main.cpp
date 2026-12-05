@@ -38,6 +38,10 @@ int main(int argc, char *argv[])
     ResourceModel networks(dockyard::Resource::Networks);
     dockyard::DaemonControl daemon;
     Inspector inspector;
+    inspector.setLogTail(settings.logLines());
+    QObject::connect(&settings, &AppSettings::logLinesChanged, &inspector, [&] {
+        inspector.setLogTail(settings.logLines());
+    });
 
     qmlRegisterType<FilterModel>("Dockyard.Ui", 1, 0, "FilterModel");
 

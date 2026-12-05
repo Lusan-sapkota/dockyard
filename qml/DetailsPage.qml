@@ -14,8 +14,14 @@ Page {
 
     Shortcut {
         sequences: ["Escape", StandardKey.Back]
-        enabled: root.visible
+        enabled: root.visible && !logView.searching && !inspectView.searching
         onActivated: inspector.close()
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Find]
+        enabled: root.visible && tabBar.current > 0
+        onActivated: (root.tabs[tabBar.current] === "Logs" ? logView : inspectView).focusSearch()
     }
 
     ColumnLayout {
@@ -92,8 +98,8 @@ Page {
                 }
             }
 
-            LogView { lines: inspector.logLines; onCopyRequested: inspector.copyLogs() }
-            OutputView { text: inspector.raw; accessibleName: "Inspect data"; follow: false }
+            LineView { id: logView; lines: inspector.logLines; levels: true; follow: true; accessibleName: "container logs" }
+            LineView { id: inspectView; lines: inspector.rawLines; accessibleName: "inspect data" }
         }
     }
 }

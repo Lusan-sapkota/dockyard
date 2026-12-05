@@ -19,7 +19,7 @@ public:
     void listContainers();
     void fetch(Resource kind);
     void inspect(const QString &kind, const QString &id);
-    void logs(const QString &containerId);
+    void logs(const QString &containerId, int tail);
 
 signals:
     void containersReady(const QList<dockyard::Container> &containers);

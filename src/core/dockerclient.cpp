@@ -33,9 +33,9 @@ void DockerClient::inspect(const QString &kind, const QString &id)
     get(inspectPath(kind, id), [this, id](const HttpResponse &r) { emit inspected(id, r.body); });
 }
 
-void DockerClient::logs(const QString &containerId)
+void DockerClient::logs(const QString &containerId, int tail)
 {
-    const QString path = inspectPath("container", containerId).replace("/json", "/logs?stdout=1&stderr=1&tail=1000");
+    const QString path = inspectPath("container", containerId).replace("/json", "/logs?stdout=1&stderr=1&tail=" + QString::number(tail));
     get(path, [this, containerId](const HttpResponse &r) { emit logsReady(containerId, demuxLogs(r.body)); });
 }
 

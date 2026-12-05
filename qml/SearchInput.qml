@@ -38,10 +38,13 @@ TextField {
         onClicked: root.clear()
 
         background: Rectangle { radius: 13; color: parent.hovered ? Theme.hover : "transparent" }
-        contentItem: IconImage {
-            name: "close"
-            size: 14
-            color: Theme.muted
+        contentItem: Item {
+            IconImage {
+                anchors.centerIn: parent
+                name: "close"
+                size: 14
+                color: Theme.muted
+            }
         }
     }
 }

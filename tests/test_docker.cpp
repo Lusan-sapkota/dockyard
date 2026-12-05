@@ -136,11 +136,17 @@ private slots:
             QCOMPARE(settings.theme(), QString("system"));
             QVERIFY(settings.trayEnabled() && settings.scanHome());
             settings.setTheme("dark");
+            QCOMPARE(settings.logLines(), 1000);
+            QVERIFY(settings.confirmCompose() && !settings.closeToTray());
             settings.setScanHome(false);
+            settings.setLogLines(5000);
+            settings.setStartPage("Compose");
         }
         AppSettings reloaded(file);
         QCOMPARE(reloaded.theme(), QString("dark"));
         QVERIFY(!reloaded.scanHome());
+        QCOMPARE(reloaded.logLines(), 5000);
+        QCOMPARE(reloaded.startPage(), QString("Compose"));
         reloaded.setTheme("system");
     }
 
