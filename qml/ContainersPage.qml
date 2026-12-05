@@ -59,6 +59,9 @@ Page {
             delegate: Card {
                 width: ListView.view.width
                 height: 68
+                clickable: true
+                Accessible.name: name
+                onClicked: inspector.open("container", itemId, name)
 
                 RowLayout {
                     anchors.fill: parent

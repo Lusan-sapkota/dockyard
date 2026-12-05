@@ -35,6 +35,15 @@ ApplicationWindow {
     palette.toolTipBase: Theme.card
     palette.toolTipText: Theme.text
 
+    AppMenuBar {
+        window: window
+        sections: window.sections
+        onNavigate: index => sidebar.currentIndex = index
+        onAddFolder: { sidebar.currentIndex = 1; composePage.pickFolder() }
+        onRefresh: inspector.active ? inspector.refresh()
+                                    : [containerModel, composeModel, imageModel, volumeModel, networkModel][pages.currentIndex]?.refresh()
+    }
+
     Platform.SystemTrayIcon {
         visible: appSettings.trayEnabled
         icon.source: "qrc:/qt/qml/Dockyard/dockyard.svg"
@@ -46,12 +55,13 @@ ApplicationWindow {
         spacing: 0
 
         Sidebar {
+            id: sidebar
             Layout.fillHeight: true
             sections: window.sections
             dockerRunning: containerModel.error === ""
             compact: window.width < 720
             currentIndex: pages.currentIndex
-            onCurrentIndexChanged: pages.currentIndex = currentIndex
+            onCurrentIndexChanged: { pages.currentIndex = currentIndex; inspector.close() }
         }
 
         ColumnLayout {
@@ -64,17 +74,24 @@ ApplicationWindow {
                 visible: containerModel.error !== ""
             }
 
-            StackLayout {
-                id: pages
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
-                ContainersPage {}
-                ComposePage {}
-                ResourcePage { source: imageModel; heading: "Images"; noun: "images"; iconName: "images" }
-                ResourcePage { source: volumeModel; heading: "Volumes"; noun: "volumes"; iconName: "volumes" }
-                ResourcePage { source: networkModel; heading: "Networks"; noun: "networks"; iconName: "networks" }
-                SettingsPage {}
+                StackLayout {
+                    id: pages
+                    anchors.fill: parent
+                    visible: !inspector.active
+
+                    ContainersPage {}
+                    ComposePage { id: composePage }
+                    ResourcePage { source: imageModel; heading: "Images"; kind: "image"; noun: "images"; iconName: "images" }
+                    ResourcePage { source: volumeModel; heading: "Volumes"; kind: "volume"; noun: "volumes"; iconName: "volumes" }
+                    ResourcePage { source: networkModel; heading: "Networks"; kind: "network"; noun: "networks"; iconName: "networks" }
+                    SettingsPage {}
+                }
+
+                DetailsPage { anchors.fill: parent; visible: inspector.active }
             }
         }
     }

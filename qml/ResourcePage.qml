@@ -8,6 +8,8 @@ Page {
     property string heading
     property string noun: "items"
     property string iconName
+    // container, image, volume or network, as the inspector expects.
+    property string kind
 
     background: Rectangle { color: Theme.page }
 
@@ -47,6 +49,9 @@ Page {
             delegate: Card {
                 width: ListView.view.width
                 height: 64
+                clickable: true
+                Accessible.name: title
+                onClicked: inspector.open(kind, itemId, title)
 
                 RowLayout {
                     anchors.fill: parent

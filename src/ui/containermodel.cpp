@@ -21,13 +21,14 @@ QVariant ContainerModel::data(const QModelIndex &index, int role) const
     case ImageRole: return c.image;
     case StateRole: return c.state;
     case StatusRole: return c.status;
+    case IdRole: return c.id;
     }
     return {};
 }
 
 QHash<int, QByteArray> ContainerModel::roleNames() const
 {
-    return {{NameRole, "name"}, {ImageRole, "image"}, {StateRole, "containerState"}, {StatusRole, "status"}};
+    return {{NameRole, "name"}, {ImageRole, "image"}, {StateRole, "containerState"}, {StatusRole, "status"}, {IdRole, "itemId"}};
 }
 
 void ContainerModel::refresh()

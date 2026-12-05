@@ -17,18 +17,18 @@ static Row imageRow(const QJsonObject &o)
     const QString tag = o["RepoTags"].toArray().first().toString();
     const bool dangling = tag.isEmpty() || tag == "<none>:<none>";
     return {dangling ? QStringLiteral("Untagged") : tag, shortId(o["Id"].toString()),
-            QLocale().formattedDataSize(o["Size"].toInteger())};
+            QLocale().formattedDataSize(o["Size"].toInteger()), o["Id"].toString()};
 }
 
 static Row volumeRow(const QJsonObject &o)
 {
-    return {o["Name"].toString(), o["Mountpoint"].toString(), o["Driver"].toString()};
+    return {o["Name"].toString(), o["Mountpoint"].toString(), o["Driver"].toString(), o["Name"].toString()};
 }
 
 static Row networkRow(const QJsonObject &o)
 {
     return {o["Name"].toString(), shortId(o["Id"].toString()),
-            o["Driver"].toString() + " / " + o["Scope"].toString()};
+            o["Driver"].toString() + " / " + o["Scope"].toString(), o["Id"].toString()};
 }
 
 QString resourcePath(Resource kind)

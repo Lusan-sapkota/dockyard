@@ -9,7 +9,7 @@ class ContainerModel : public QAbstractListModel
     Q_OBJECT
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 public:
-    enum Role { NameRole = Qt::UserRole + 1, ImageRole, StateRole, StatusRole };
+    enum Role { NameRole = Qt::UserRole + 1, ImageRole, StateRole, StatusRole, IdRole };
 
     explicit ContainerModel(QObject *parent = nullptr);
 

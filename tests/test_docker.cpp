@@ -6,6 +6,7 @@
 
 #include "appsettings.h"
 #include "composeproject.h"
+#include "details.h"
 #include "dockerclient.h"
 #include "filtermodel.h"
 #include <QStandardItemModel>
@@ -141,6 +142,40 @@ private slots:
         QCOMPARE(reloaded.theme(), QString("dark"));
         QVERIFY(!reloaded.scanHome());
         reloaded.setTheme("system");
+    }
+
+    void demuxesLogFrames()
+    {
+        QByteArray framed;
+        for (const QByteArray &line : {QByteArray("out\n"), QByteArray("err\n")})
+            framed += QByteArray("\x01\0\0\0\0\0\0", 7) + char(line.size()) + line;
+        QCOMPARE(demuxLogs(framed), QString("out\nerr\n"));
+        QCOMPARE(demuxLogs("plain tty output\n"), QString("plain tty output\n"));
+    }
+
+    void keepsLogTail()
+    {
+        QCOMPARE(keepTail("short", 10), QString("short"));
+        const QString trimmed = keepTail("one\ntwo\nthree\n", 8);
+        QVERIFY(trimmed.endsWith("\nthree\n"));
+        QVERIFY(!trimmed.contains("two"));
+    }
+
+    void summarizesContainer()
+    {
+        const QByteArray json = R"({"State":{"Status":"running"},"Config":{"Image":"nginx","Labels":{}},
+            "NetworkSettings":{"Ports":{"80/tcp":[{"HostIp":"0.0.0.0","HostPort":"8080"},{"HostIp":"::","HostPort":"8080"}],"443/tcp":null}}})";
+        const QList<Fact> facts = summarize("container", json);
+        QCOMPARE(facts.first().value, QString("running"));
+        const auto ports = std::find_if(facts.begin(), facts.end(), [](const Fact &f) { return f.label == "Ports"; });
+        QCOMPARE(ports->value, QString("443/tcp\n8080 -> 80/tcp"));
+        QVERIFY(std::none_of(facts.begin(), facts.end(), [](const Fact &f) { return f.value.isEmpty(); }));
+    }
+
+    void buildsInspectPaths()
+    {
+        QCOMPARE(inspectPath("image", "sha256:ab"), QString("/images/sha256%3Aab/json"));
+        QCOMPARE(inspectPath("volume", "data"), QString("/volumes/data"));
     }
 
     void findsComposeFile()

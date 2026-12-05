@@ -3,6 +3,8 @@
 #include <QLocalSocket>
 #include <memory>
 
+#include "details.h"
+
 namespace dockyard {
 
 DockerClient::DockerClient(QString socketPath, QObject *parent)
@@ -24,6 +26,17 @@ void DockerClient::listContainers()
 void DockerClient::fetch(Resource kind)
 {
     get(resourcePath(kind), [this, kind](const HttpResponse &r) { emit rowsReady(kind, parseRows(kind, r.body)); });
+}
+
+void DockerClient::inspect(const QString &kind, const QString &id)
+{
+    get(inspectPath(kind, id), [this, id](const HttpResponse &r) { emit inspected(id, r.body); });
+}
+
+void DockerClient::logs(const QString &containerId)
+{
+    const QString path = inspectPath("container", containerId).replace("/json", "/logs?stdout=1&stderr=1&tail=1000");
+    get(path, [this, containerId](const HttpResponse &r) { emit logsReady(containerId, demuxLogs(r.body)); });
 }
 
 void DockerClient::get(const QString &path, std::function<void(const HttpResponse &)> done)

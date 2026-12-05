@@ -18,10 +18,14 @@ public:
     static QString defaultSocketPath();
     void listContainers();
     void fetch(Resource kind);
+    void inspect(const QString &kind, const QString &id);
+    void logs(const QString &containerId);
 
 signals:
     void containersReady(const QList<dockyard::Container> &containers);
     void rowsReady(dockyard::Resource kind, const QList<dockyard::Row> &rows);
+    void inspected(const QString &id, const QByteArray &json);
+    void logsReady(const QString &id, const QString &text);
     void failed(const QString &message);
 
 private:

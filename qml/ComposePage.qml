@@ -18,6 +18,8 @@ Page {
         return { running: "Running", partial: "Partial", stopped: "Stopped", none: "Not started", hidden: "Hidden" }[state]
     }
 
+    function pickFolder() { picker.open() }
+
     onVisibleChanged: if (visible) composeModel.refresh()
 
     FilterModel {
@@ -156,36 +158,12 @@ Page {
             }
         }
 
-        Rectangle {
+        OutputView {
             Layout.fillWidth: true
             Layout.preferredHeight: 160
             visible: composeModel.output !== ""
-            radius: Theme.radiusLarge
-            color: Theme.card
-            border.width: 1
-            border.color: Theme.border
-
-            ScrollView {
-                anchors.fill: parent
-                anchors.margins: 4
-                ScrollBar.vertical: AppScrollBar {}
-
-                TextArea {
-                    readOnly: true
-                    selectByMouse: true
-                    text: composeModel.output
-                    color: Theme.text
-                    selectionColor: Qt.alpha(Theme.accent, 0.35)
-                    selectedTextColor: Theme.text
-                    padding: Theme.spacing
-                    font.family: "monospace"
-                    font.pixelSize: Theme.captionSize
-                    Accessible.name: "Compose output"
-                    wrapMode: Text.WrapAnywhere
-                    background: null
-                    onTextChanged: cursorPosition = length
-                }
-            }
+            text: composeModel.output
+            accessibleName: "Compose output"
         }
     }
 

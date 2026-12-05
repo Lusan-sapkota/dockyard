@@ -9,7 +9,7 @@ class ResourceModel : public QAbstractListModel
     Q_OBJECT
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 public:
-    enum Role { TitleRole = Qt::UserRole + 1, SubtitleRole, DetailRole };
+    enum Role { TitleRole = Qt::UserRole + 1, SubtitleRole, DetailRole, IdRole };
 
     explicit ResourceModel(dockyard::Resource kind, QObject *parent = nullptr);
 

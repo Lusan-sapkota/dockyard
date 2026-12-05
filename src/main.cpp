@@ -12,6 +12,7 @@
 #include "daemoncontrol.h"
 #include "filtermodel.h"
 #include "iconprovider.h"
+#include "inspector.h"
 #include "resourcemodel.h"
 
 int main(int argc, char *argv[])
@@ -36,6 +37,7 @@ int main(int argc, char *argv[])
     ResourceModel volumes(dockyard::Resource::Volumes);
     ResourceModel networks(dockyard::Resource::Networks);
     dockyard::DaemonControl daemon;
+    Inspector inspector;
 
     qmlRegisterType<FilterModel>("Dockyard.Ui", 1, 0, "FilterModel");
 
@@ -50,6 +52,7 @@ int main(int argc, char *argv[])
     context->setContextProperty("volumeModel", &volumes);
     context->setContextProperty("networkModel", &networks);
     context->setContextProperty("daemonControl", &daemon);
+    context->setContextProperty("inspector", &inspector);
 
     QObject::connect(&daemon, &dockyard::DaemonControl::succeeded, &app, [&] {
         containers.refresh();

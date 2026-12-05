@@ -12,6 +12,7 @@ struct Row {
     QString title;
     QString subtitle;
     QString detail;
+    QString id;
 };
 
 QString resourcePath(Resource kind);
