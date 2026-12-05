@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dockyard: Docker containers and compose projects on the Linux desktop</title>
+  <meta name="description" content="Dockyard is a light native Linux app, built with Qt and C++, to manage your Docker containers and compose projects from one window.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <meta property="og:title" content="Dockyard">
+  <meta property="og:description" content="Manage Docker containers and compose projects on the Linux desktop.">
+  <meta property="og:image" content="https://dockyard.lusansapkota.com.np/images/containers-dark.png">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="#">
+      <img src="favicon.svg" alt="" width="28" height="28">
+      <span>Dockyard</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#build">Build</a>
+      <a href="https://github.com/Lusan-sapkota/dockyard">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <h1>Your Docker yard, in one light window.</h1>
+      <p class="lead">Dockyard is a native Linux app for your containers and compose projects. Start, stop and inspect them, follow their logs and watch what they use, without a terminal or a browser tab.</p>
+      <div class="actions">
+        <a class="button primary" href="#install">Download for Linux</a>
+        <a class="button" href="https://github.com/Lusan-sapkota/dockyard">Source on GitHub</a>
+      </div>
+      <p class="release">Latest release <span data-version>0.0.1</span>, free under GPL-3.0.</p>
+
+      <figure class="gantry">
+        <img src="images/containers-dark.png" width="1280" height="800" alt="Dockyard showing five containers of a project called storefront, four running and one exited, with search and status filters.">
+      </figure>
+    </section>
+
+    <section id="features" class="features">
+      <h2>What it does</h2>
+
+      <article class="feature">
+        <div class="copy">
+          <h3>Containers that update themselves</h3>
+          <p>Dockyard listens to Docker's own event stream, so a container you start in a terminal shows up at once. There is no polling and no refresh button to press.</p>
+          <p>Search by name, image or status, then stop, restart, pause, kill or remove from the details page, or open a shell inside the container in your own terminal.</p>
+        </div>
+        <a href="images/container-details-dark.png"><img src="images/container-details-dark.png" width="1280" height="800" loading="lazy" alt="Details of the storefront-db-1 container with CPU and memory charts, its image, ports, mounts and compose project."></a>
+      </article>
+
+      <article class="feature">
+        <div class="copy">
+          <h3>Compose projects from any folder</h3>
+          <p>Projects appear from their running containers, from folders you add, and from a scan of your home folder if you turn it on. Bring a project up or down, restart it, or hide the ones you do not care about.</p>
+          <p>The overview adds up CPU and memory across every running service, and the File tab edits the compose file with a check by docker compose before it is saved.</p>
+        </div>
+        <a href="images/compose-details-dark.png"><img src="images/compose-details-dark.png" width="1280" height="800" loading="lazy" alt="The storefront compose project with three running services and combined CPU and memory charts."></a>
+      </article>
+
+      <article class="feature">
+        <div class="copy">
+          <h3>Logs you can follow and filter</h3>
+          <p>Follow logs live as they arrive, jump back an hour or ten minutes, and filter lines with plain text or a regular expression. Warnings and errors stand out in color.</p>
+          <p>A container that writes thousands of lines a second will not freeze the window. Dockyard skips ahead and tells you it did.</p>
+        </div>
+        <a href="images/logs-dark.png"><img src="images/logs-dark.png" width="1280" height="800" loading="lazy" alt="Following the logs of storefront-web-1, with one warning line highlighted in amber."></a>
+      </article>
+
+      <article class="feature">
+        <div class="copy">
+          <h3>Volumes that know their project</h3>
+          <p>Images, volumes and networks each have their own page. A volume made by a compose project carries its name, so you know what a volume belongs to before you delete it.</p>
+          <p>Clean up shows exactly what would be removed and how much space it frees before anything is deleted.</p>
+        </div>
+        <a href="images/volumes-dark.png"><img src="images/volumes-dark.png" width="1280" height="800" loading="lazy" alt="The volumes page with storefront_db-data marked as belonging to the storefront project."></a>
+      </article>
+
+      <article class="feature">
+        <div class="copy">
+          <h3>Fits your desktop</h3>
+          <p>Light and dark themes follow your desktop, the sidebar collapses to icons, and Dockyard can wait in the tray and tell you when a container exits with an error.</p>
+          <p>It works with every Docker context on a unix socket, and it can enable or disable the Docker service through your system's password prompt.</p>
+        </div>
+        <a href="images/settings-dark.png"><img src="images/settings-dark.png" width="1280" height="800" loading="lazy" alt="The settings page with appearance, window and tray, compose projects, logs, Docker service and about sections."></a>
+      </article>
+
+      <div class="light">
+        <a href="images/compose-details-light.png"><img src="images/compose-details-light.png" width="1280" height="800" loading="lazy" alt="The storefront compose project in the light theme."></a>
+        <a href="images/images-collapsed-light.png"><img src="images/images-collapsed-light.png" width="1280" height="800" loading="lazy" alt="The images page in the light theme with the sidebar collapsed to icons."></a>
+      </div>
+    </section>
+
+    <section class="weight">
+      <h2>Light on your machine</h2>
+      <p>Dockyard is C++ and Qt, not a web page in a browser. Measured on a laptop with Ubuntu 26.04 and KDE Plasma, with the window open:</p>
+      <dl>
+        <div><dt>CPU while idle</dt><dd>0.2% of one core</dd></div>
+        <div><dt>Memory</dt><dd>136 MB, counting its share of the libraries it uses</dd></div>
+        <div><dt>The .deb download</dt><dd>463 KB</dd></div>
+      </dl>
+      <p>Stats stream only while you look at them, and nothing streams from a hidden window.</p>
+    </section>
+
+    <section id="install" class="install">
+      <h2>Install</h2>
+      <p>Dockyard talks to Docker through its socket, so your user needs access to it. If <code>docker ps</code> works without sudo, you are ready. If not, add yourself to the docker group, then log out and back in:</p>
+      <pre><code>sudo usermod -aG docker $USER</code></pre>
+
+      <div class="packages">
+        <article>
+          <h3>Ubuntu and Debian</h3>
+          <p>The .deb is built on Ubuntu 26.04 and uses its Qt.</p>
+          <a class="button" data-asset="deb" href="https://github.com/Lusan-sapkota/dockyard/releases/latest">Download .deb</a>
+          <pre><code>sudo apt install ./<span data-file="deb">dockyard_0.0.1_amd64.deb</span></code></pre>
+        </article>
+        <article>
+          <h3>Fedora</h3>
+          <p>The .rpm is built on Fedora 45 and uses its Qt.</p>
+          <a class="button" data-asset="rpm" href="https://github.com/Lusan-sapkota/dockyard/releases/latest">Download .rpm</a>
+          <pre><code>sudo dnf install ./<span data-file="rpm">dockyard-0.0.1-1.x86_64.rpm</span></code></pre>
+        </article>
+        <article>
+          <h3>Any other distribution</h3>
+          <p>The AppImage brings its own Qt and runs on 64-bit distributions from 2024 or newer.</p>
+          <a class="button" data-asset="appimage" href="https://github.com/Lusan-sapkota/dockyard/releases/latest">Download AppImage</a>
+          <pre><code>chmod +x <span data-file="appimage">dockyard-0.0.1-x86_64.AppImage</span>
+./<span data-file="appimage">dockyard-0.0.1-x86_64.AppImage</span></code></pre>
+        </article>
+      </div>
+
+      <h3 id="updates">Updates</h3>
+      <p>Dockyard checks for a new release once a day, and Settings has a Check for updates button. The AppImage replaces itself. The .deb and .rpm are installed through your system's password prompt, so your package manager keeps track of them.</p>
+      <p>Every release is signed. Dockyard only installs an update when the signature matches the key built into the app and the download matches its checksum. To check a download yourself:</p>
+      <pre><code>base=https://github.com/Lusan-sapkota/dockyard/releases/latest/download
+curl -LO $base/SHA256SUMS -LO $base/SHA256SUMS.sig
+curl -LO https://raw.githubusercontent.com/Lusan-sapkota/dockyard/main/packaging/release-key.pem
+openssl pkeyutl -verify -pubin -inkey release-key.pem -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig
+sha256sum -c SHA256SUMS --ignore-missing</code></pre>
+    </section>
+
+    <section id="build" class="build">
+      <h2>Build from source</h2>
+      <p>You need Qt 6.8 or newer, CMake 3.21 or newer, OpenSSL 3, Ninja and a C++20 compiler. Get the source tarball from the <a data-asset="source" href="https://github.com/Lusan-sapkota/dockyard/releases/latest">latest release</a> or clone the repository. On Debian or Ubuntu:</p>
+      <pre><code>sudo apt install cmake ninja-build g++ libssl-dev qt6-base-dev qt6-declarative-dev \
+  qt6-declarative-dev-tools qt6-svg-dev qml6-module-qtquick-controls \
+  qml6-module-qtquick-layouts qml6-module-qtquick-dialogs qml6-module-qt-labs-platform</code></pre>
+      <p>Then, from the source folder:</p>
+      <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+./build/src/dockyard</code></pre>
+    </section>
+
+    <section class="contact">
+      <h2>Other platforms and feedback</h2>
+      <p>Dockyard is made for Linux, because that is what I use and can test. If you want it on another system, or something does not work, <a href="https://github.com/Lusan-sapkota/dockyard/issues">open an issue</a> or email <a href="mailto:contact@lusansapkota.com.np">contact@lusansapkota.com.np</a>. I read every message.</p>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <p>Dockyard is free software under the <a href="https://github.com/Lusan-sapkota/dockyard/blob/main/LICENSE">GPL-3.0</a>, made by <a href="https://lusansapkota.com.np">Lusan Sapkota</a>. Docker is a trademark of Docker, Inc., and Dockyard is not affiliated with it.</p>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
